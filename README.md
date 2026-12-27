@@ -47,10 +47,6 @@ bash run_all.sh
 
 `run_all.sh` contains the complete sequence of computations and takes about 16 hours on two cores. The steps were run one by one during the project; the script has not been run in one piece from an empty directory. Flow fields are written to `work/`, or to the directory given by the environment variable `W`. They are not part of the repository, and the scripts in `postprocessing/` need them.
 
-## Authorship
-
-Project idea, plan and direction: Likhit Rustagi. The code, the computations and the draft of the report were produced by Claude (Anthropic). Details are given in Appendix D of the report.
-
 ## Data sources
 
 The experimental pressures are from the [NASA/NPARC validation archive](https://www.grc.nasa.gov/www/wind/valid/raetaf/raetaf.html) (originally AGARD AR-138). They and the aerofoil coordinates were taken from the public repositories JasonTLe/rae2822 and skilkis/RAE2822. The TU Delft logo and report template belong to Delft University of Technology.
