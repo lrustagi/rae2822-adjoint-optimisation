@@ -1,0 +1,9 @@
+name: su2
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - su2=8.5.0
+  - numpy
+  - scipy
+  - matplotlib
