@@ -1,0 +1,149 @@
+\chapter{Calculation Code}
+\label{app:code}
+
+This appendix contains the central parts of the code. The excerpts are taken from the files named in the captions and were shortened for readability. Names such as \texttt{central\_difference} or \texttt{assemble} stand for a few lines of code that are not printed here. The calculations are unchanged. The complete code, including the scripts for all figures and tables, is in the repository.
+
+\section{Mesh generation}
+
+\autoref{lst:mesh} shows how one layer of the mesh is computed from the previous one, as described in \autoref{sec:marching}. This step is repeated 192 times for the fine mesh, once for each layer between the aerofoil and the far field. The medium and coarse meshes are not computed separately but are obtained by omitting lines of the fine mesh.
+
+\begin{lstlisting}[caption={One step of the hyperbolic marching scheme, \texttt{meshes/cmesh.py}}, label={lst:mesh}]
+# r: (N,2) current layer, h[j]: height of layer j, theta: implicitness factor
+rx = central_difference(r)                       # tangent along the layer
+a  = np.hypot(*rx.T)*h[j]                        # target cell area
+for _ in range(min(4 + 2*j, 400)):               # smooth the areas progressively
+    a[1:-1] += .25*(a[2:] - 2*a[1:-1] + a[:-2])
+
+# orthogonality and cell area give the derivative normal to the layer
+g  = (rx**2).sum(1)
+re = np.stack([-rx[:, 1]*a/g, rx[:, 0]*a/g], 1)
+
+# linearised system  A r_xi + B r_eta = f,  multiplied by B^-1
+A  = np.array([[re[:, 0], re[:, 1]], [ re[:, 1], -re[:, 0]]]).transpose(2, 0, 1)
+B  = np.array([[rx[:, 0], rx[:, 1]], [-rx[:, 1],  rx[:, 0]]]).transpose(2, 0, 1)
+Bi = np.linalg.inv(B)
+C  = Bi @ A
+
+# explicit smoothing on the right-hand side, implicit smoothing (2.5 times larger) in the matrix;
+# the block-tridiagonal system is solved as a banded matrix
+rhs = np.einsum('nij,nj->ni', Bi, np.stack([np.zeros(N), a], 1)) + ee[:, None]*d2
+r   = r + solve_banded((3, 3), ab, rhs.reshape(-1)).reshape(N, 2)
+\end{lstlisting}
+
+\section{Shape parameterisation and mesh deformation}
+
+The shape is changed in two steps. \autoref{lst:ffd} evaluates \autoref{eq:ffd} and gives the vertical displacement of every surface point for a unit displacement of each control point. \autoref{lst:elastic} then extends this displacement into the interior of the mesh by solving the elastic problem of \autoref{eq:elastic}. The result is one displacement field per design variable, the modes $\boldsymbol\Phi_k$ of \autoref{eq:modes}. They are computed once for each mesh and stored.
+
+\begin{lstlisting}[caption={Free-form deformation, \texttt{03\_optimisation/adoptlib.py}}, label={lst:ffd}]
+BOX = (-0.005, 1.005, -0.064, 0.068)             # x0, x1, y0, y1 of the FFD box
+
+def dv_list(n):
+    """Free control points: both rows, first and last column frozen."""
+    return [(i, j) for j in (0, 1) for i in range(1, n)]
+
+def ffd_basis(P, n):
+    """Vertical influence of each free control point on the surface points P."""
+    x0, x1, y0, y1 = BOX
+    u, v = (P[:, 0] - x0)/(x1 - x0), (P[:, 1] - y0)/(y1 - y0)
+    return np.array([comb(n, i)*u**i*(1 - u)**(n - i)*(v if j else 1 - v)
+                     for i, j in dv_list(n)])
+\end{lstlisting}
+
+\begin{lstlisting}[caption={Mesh modes from linear elasticity, \texttt{03\_optimisation/adoptlib.py}}, label={lst:elastic}]
+def elastic_modes(X0, Q, fixed, wn, B, nu=0.3):
+    """X0: nodes, Q: quadrilaterals, fixed: boundary nodes, wn: wall nodes,
+    B: vertical wall displacement of every design variable (ndv, len(wn))."""
+    P, ne = X0[Q], len(Q)
+    K, g = np.zeros((ne, 8, 8)), 1/np.sqrt(3)
+    D = np.array([[1 - nu, nu, 0], [nu, 1 - nu, 0], [0, 0, .5 - nu]])/((1 + nu)*(1 - 2*nu))
+    for r in (-g, g):                            # 2 x 2 Gauss points
+        for t in (-g, g):
+            dN = .25*np.array([[-(1 - t), 1 - t, 1 + t, -(1 + t)],
+                               [-(1 - r), -(1 + r), 1 + r, 1 - r]])
+            J   = np.einsum('ak,ekj->eaj', dN, P)
+            G   = np.einsum('eab,bk->eak', np.linalg.inv(J), dN)
+            Bm  = np.zeros((ne, 3, 8))
+            Bm[:, 0, 0::2] = G[:, 0];  Bm[:, 1, 1::2] = G[:, 1]
+            Bm[:, 2, 0::2] = G[:, 1];  Bm[:, 2, 1::2] = G[:, 0]
+            # Young's modulus inversely proportional to the cell area
+            K += np.einsum('eai,ab,ebj,e->eij', Bm, D, Bm, abs(np.linalg.det(J))/area)
+
+    A  = assemble(K, Q)                          # sparse matrix, 2 unknowns per node
+    fr = free_unknowns(fixed)
+    lu = splu(A[fr][:, fr])                      # factorised once for all variables
+    U  = np.zeros((len(B), 2*len(X0)))
+    U[:, 2*wn + 1] = B                           # prescribed vertical wall motion
+    U[:, fr] = lu.solve(-(A[fr] @ U.T)).T
+    return U.reshape(len(B), -1, 2)              # one displacement field per variable
+\end{lstlisting}
+
+\section{Adjoint gradients}
+
+The following two excerpts contain the part of the code that is specific to this project. \autoref{lst:gradient} determines the polar slopes and requests the two adjoint solutions at fixed lift, following \autoref{eq:combined}. \autoref{lst:anderson} shows what happens within one such solution: the acceleration according to \autoref{eq:anderson}, the correction of the incidence sensitivity from \autoref{eq:explicit}, the rejection of unconverged solutions, and the projection onto the mesh modes.
+
+\begin{lstlisting}[caption={Gradients at fixed lift from two adjoint solutions, \texttt{03\_optimisation/adoptlib.py}}, label={lst:gradient}]
+def gradients(s, r, h=0.001):
+    """Derivatives at constant lift from two adjoints of J = J0 - c*Cl,
+    with c = dJ0/dCl along the polar. SU2 defines CMz positive nose-down."""
+    q = []
+    for sign in (1, -1):                         # two flow solutions at Cl +- h
+        s.last, s.aoa = r['dir'] + '/restart_flow.dat', r['AOA']
+        q.append(s.primal(r['d'], tag=os.path.basename(r['dir']) + '_cl',
+                          TARGET_CL=0.824 + sign*h, CONV_RESIDUAL_MINVAL=-7.5))
+    dl = q[0]['CL'] - q[1]['CL']
+    c1 = (q[0]['CD']  - q[1]['CD'])/dl
+    c2 = (q[0]['CMZ'] - q[1]['CMZ'])/dl
+
+    gd, ad, i1 = s.adjoint(r, 'JD', expr=(f'DRAG - ({c1:.12f}) * LIFT', c1, 'DRAG'))
+    gm, am, i2 = s.adjoint(r, 'JM', expr=(f'MOMENT_Z - ({c2:.12f}) * LIFT', c2, 'MOMENT_Z'))
+    return dict(cd=gd, cm=gm, info=[i1, i2], c=(c1, c2), dJda=(ad, am))
+\end{lstlisting}
+
+\begin{lstlisting}[caption={Anderson acceleration, incidence correction and projection inside \texttt{Problem.adjoint}, \texttt{03\_optimisation/adoptlib.py}}, label={lst:anderson}]
+for cycle in range(30):
+    run_su2_adjoint(iterations=250 if cycle == 0 else 80)
+    if residual() < target:
+        break
+    F = read_adjoint_field()                     # result of the block started from x
+    if x is not None:
+        Xs, Fs = (Xs + [x])[-8:], (Fs + [F])[-8:]
+        w = 1/np.sqrt((F**2).mean(0))            # equal weight for all equations
+        R = np.array([((f - y)*w).ravel() for y, f in zip(Xs, Fs)])
+        if len(R) > 1:
+            dR = R[1:] - R[:-1]
+            g  = np.linalg.lstsq(dR.T, R[-1], rcond=1e-8)[0]
+            F  = F - sum(gi*(f2 - f1) for gi, f1, f2 in zip(g, Fs[:-1], Fs[1:]))
+            write_adjoint_field(F)               # start of the next block
+    x = F
+
+# explicit derivative of the force projection, missing in the output of the solver
+X  = dict(DRAG=r['CL'], LIFT=-r['CD'], MOMENT_Z=0.)
+ex = np.pi/180*(X[base] - c*X['LIFT'])           # for J = base - c*Cl, per degree
+
+if residual() > -5.5:                            # stalled solutions fail silently
+    raise RuntimeError('adjoint not trustworthy')
+
+# S: sensitivity of J to every mesh node, phi: mesh modes
+gradient = np.einsum('knj,nj->k', s.phi, S)
+\end{lstlisting}
+
+\section{Optimisation}
+
+\autoref{lst:optimise} translates the problem of \autoref{eq:problem} into the form expected by SciPy. The lift constraint does not appear, because it is satisfied within each flow solution. The function \texttt{ev} runs the flow solver and \texttt{gr} computes the gradients. Both store their results, so that no design is computed twice.
+
+\begin{lstlisting}[caption={Optimisation problem, \texttt{03\_optimisation/optimise.py}}, label={lst:optimise}]
+CMZ_MAX = 0.092                                  # SU2: CMz = -Cm
+SX, SF, SG, SA = 0.01, 0.02, 0.05, 0.01          # scaling of x, Cd, Cm and area
+
+f    = lambda x: ev(x)['CD']/SF if ev(x)['ok'] else 5.0
+cons = [dict(type='ineq',                        # moment constraint
+             fun=lambda x: (CMZ_MAX - ev(x)['CMZ'])/SG,
+             jac=lambda x: -gr(x)['cm']*SX/SG),
+        dict(type='ineq',                        # area constraint, linear in x
+             fun=lambda x: P.dA @ (np.asarray(x)*SX)/SA,
+             jac=lambda x: P.dA*SX/SA)]
+
+res = minimize(f, x0, jac=lambda x: gr(x)['cd']*SX/SF, method='SLSQP',
+               bounds=[(-4, 4)]*P.ndv, constraints=cons, callback=cb,
+               options=dict(maxiter=maxit, ftol=2e-6, disp=True))
+\end{lstlisting}

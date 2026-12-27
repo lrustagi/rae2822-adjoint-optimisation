@@ -1,0 +1,259 @@
+\chapter{Numerical Method}
+\label{ch:method}
+
+This chapter describes how the theory of \autoref{ch:theory} was turned into a working optimisation. \autoref{sec:mesh} covers the mesh, \autoref{sec:solver} the settings of the flow solver, \autoref{sec:ffd} the parameterisation of the shape, and \autoref{sec:meshmotion} the way the mesh follows it. \autoref{sec:adjoint-implementation} explains the computation of gradients at fixed lift, and \autoref{sec:framework} brings the parts together.
+
+\section{Mesh generation}
+\label{sec:mesh}
+
+The mesh determines how accurately the boundary layer and the shock are represented, and it has to serve two different purposes here. The mesh convergence study requires a family of meshes that differ only in cell size, and the optimisation requires a mesh that can follow a changing shape without losing its quality. The mesh supplied with the SU2 tutorial does not form such a family, so a generator was written for this project. The following subsections describe the arrangement of the cells (\autoref{sec:topology}), the distance of the first node from the wall (\autoref{sec:walldistance}), the algorithm that builds the mesh (\autoref{sec:marching}) and the resulting family of three meshes (\autoref{sec:meshfamily}).
+
+\subsection{Topology}
+\label{sec:topology}
+A structured C-mesh is used. Its lines start at the downstream boundary, run along the lower side of the wake to the trailing edge, wrap around the aerofoil and return along the upper side of the wake. The physical domain is thus mapped onto a rectangle: one family of lines follows the aerofoil and the wake, the other leads outwards. This topology has two advantages for the present problem. The cells close to the wall are nearly orthogonal and can be made extremely thin, as required by the turbulence model, and the wake is resolved by the same fine layers that resolve the boundary layer.
+
+The disadvantage is that the fine spacing at the wall is carried along the entire wake up to the downstream boundary. Many cells are therefore placed in regions where nothing happens. For a two-dimensional problem this waste is acceptable, and in return the numerical error is distributed smoothly, without the irregularities of an unstructured mesh. This is of particular importance for an optimisation, in which differences of less than one drag count between similar shapes have to be meaningful.
+
+\subsection{Required wall distance}
+\label{sec:walldistance}
+The turbulence model has to be integrated down to the wall, so the first node must lie in the viscous sublayer. The required distance can be estimated in advance. For a turbulent boundary layer on a flat plate, a common approximation for the friction coefficient at the end of the plate is $C_f\approx0.058\,Re^{-1/5}$. With $Re=6.5\times10^6$ this gives
+\begin{equation}
+    C_f\approx0.0025,\qquad \frac{u_\tau}{U_\infty}=\sqrt{\frac{C_f}{2}}\approx0.036,\qquad
+    \frac{y_1}{c}=\frac{y^+}{Re\,(u_\tau/U_\infty)}\approx4.3\times10^{-6}\,y^+ .
+    \label{eq:yplus}
+\end{equation}
+A value of $y^+=1$ thus corresponds to about four millionths of the chord, or \SI{4}{\micro\metre} for a chord of one metre. This spacing was chosen for the medium mesh, half of it for the fine mesh and twice as much for the coarse mesh. The median values obtained in the computations, 0.4, 0.9 and 2.0 (\autoref{tab:meshes}), agree well with the estimate. The highest values near the nose are almost twice the median, because the friction is much higher there than on a flat plate.
+
+\subsection{Hyperbolic marching}
+\label{sec:marching}
+The mesh is built outwards from the aerofoil and wake line, layer by layer. Let $\xi$ be the coordinate along a layer and $\eta$ the coordinate normal to it. Following Steger and Chaussee \cite{steger1980}, each new layer satisfies an orthogonality condition and a prescribed cell area $\mathcal A$:
+\begin{equation}
+    x_\xi x_\eta+y_\xi y_\eta=0,\qquad
+    x_\xi y_\eta-y_\xi x_\eta=\mathcal A .
+    \label{eq:hyperbolic}
+\end{equation}
+Linearised about the previous layer, these equations form a hyperbolic system in $\eta$, which is solved implicitly along $\xi$. Second-order smoothing is added to prevent lines from crossing, and the cell areas are smoothed progressively so that the outer boundary becomes uniform. The layer thickness grows geometrically from the wall to the far field, about 60 chords away.
+
+Two details proved to be essential. The spacing normal to the wake has to grow downstream. With a constant spacing, cells far behind the aerofoil reach aspect ratios of the order of $10^6$, and the turbulence equation diverges. If the spacing grows immediately behind the trailing edge, however, the cluster of lines leaving the trailing edge is swept forward through the region of the shock. A growth proportional to $1+(x_w/1.5c)^2$, with $x_w$ the distance behind the trailing edge, avoids both problems.
+
+\subsection{Mesh family}
+\label{sec:meshfamily}
+The points on each surface follow a two-sided hyperbolic-tangent distribution \cite{vinokur1983}, with a spacing of 0.05\,\% of the chord at the leading and trailing edges and at most 0.51\,\% in between on the finest mesh. The finest mesh is generated first. The medium mesh keeps every second line in both directions and the coarse mesh every fourth, so the three levels are exactly nested with a refinement ratio of 2. This matters for the convergence study of \autoref{sec:gci}, which assumes that the meshes differ in cell size only. The meshes are listed in \autoref{tab:meshes} and shown in \autoref{fig:mesh}.
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Mesh family. $y_1$ is the height of the first node off the wall. The values of $y^+$ are for Case~6, and the maximum occurs at the trailing-edge point.}
+    \label{tab:meshes}
+    \begin{tabular}{c r c c c c c l}
+        \hline
+        \textbf{Mesh} & \textbf{Cells} & \textbf{Around aerofoil} & \textbf{Normal} & $\mathbf{y_1/c}$ & \textbf{Median} $\mathbf{y^+}$ & \textbf{Max.} $\mathbf{y^+}$ & \textbf{Used for} \\
+        \hline
+        L1 & \num{13824} & 192 & 48 & $8\times10^{-6}$ & 2.0 & 3.3 & Gradient check, optimisation stage 1 \\
+        L2 & \num{55296} & 384 & 96 & $4\times10^{-6}$ & 0.9 & 1.8 & Optimisation stage 2, sweeps \\
+        L3 & \num{221184} & 768 & 192 & $2\times10^{-6}$ & 0.4 & 0.9 & Validation, final check \\
+        \hline
+    \end{tabular}
+\end{table}
+
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[width=\textwidth]{figures/mesh.pdf}
+    \caption{The C-mesh. Every fourth line of the fine mesh L3 is shown, which corresponds to mesh L1.}
+    \label{fig:mesh}
+\end{figure}
+
+\autoref{fig:yplus} shows the wall resolution along the upper surface. On L3 the first node lies below $y^+=1$ everywhere. On L2 this holds except over the first 10\,\% of the chord, where $y^+$ reaches 1.6, and at the trailing-edge point. On L1 the values lie between 1 and 3 over most of the chord. The skin friction on the right shows the consequence. Integrated over the aerofoil, the friction drag on L1 is 14\,\% higher than on L3, and on L2 5\,\% higher.
+
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[width=0.92\textwidth]{figures/yplus.pdf}
+    \caption{Wall distance of the first node in viscous units (left) and skin-friction coefficient (right) on the upper surface for Case~6.}
+    \label{fig:yplus}
+\end{figure}
+
+\section{Flow solver settings}
+\label{sec:solver}
+
+The solver settings influence the result in two ways. The discretisation determines which solution is obtained and how large its numerical error is. The iteration strategy only determines how fast this solution is reached, or whether it is reached at all. The discretisation was therefore chosen once and kept the same for all computations in this report, whereas the iteration strategy was adapted to the mesh. \autoref{sec:spatial} and \autoref{sec:bc} describe the first group of settings. \autoref{sec:convergence-strategy} and \autoref{sec:fixedliftmode} cover the second. The complete list is given in \autoref{app:settings}.
+
+\subsection{Spatial discretisation}
+\label{sec:spatial}
+All computations use SU2 version 8.5.0 \cite{economon2016}, which stores the solution at the mesh nodes and balances the fluxes over the dual control volumes. The convective fluxes are discretised with the central scheme of Jameson, Schmidt and Turkel (JST) \cite{jst1981}. A central scheme has no inherent damping, so artificial dissipation is added to the flux between nodes $i$ and $j$:
+\begin{equation}
+    \mathbf D_{ij}=\lambda_{ij}\left[\varepsilon^{(2)}_{ij}(\ub_j-\ub_i)-\varepsilon^{(4)}_{ij}\left(\nabla^2\ub_j-\nabla^2\ub_i\right)\right].
+    \label{eq:jst}
+\end{equation}
+Here $\lambda_{ij}$ is the local spectral radius. The fourth-order term suppresses oscillations in smooth regions. The second-order term is switched on by a pressure sensor and captures shocks without overshoot. The standard coefficients of 0.5 for the second-order and 0.02 for the fourth-order term are used. The viscous fluxes follow from gradients computed with the Green--Gauss theorem. The convection of the turbulence variable uses first-order upwinding, which is robust but more dissipative.
+
+\subsection{Boundary conditions}
+\label{sec:bc}
+The aerofoil is an adiabatic no-slip wall: the velocity and the heat flux vanish, and so does the working variable of the turbulence model. At the far field, the state outside the domain is set to the undisturbed free stream, and the flux through the boundary is calculated from the characteristic directions. Information leaves the domain where it travels outwards and is imposed only where it travels inwards. The free stream is defined by the Mach number, the Reynolds number, the temperature of \SI{288.15}{K} and the angle of attack. Density and pressure follow from the Reynolds number for a chord of one metre. The angle of attack enters only through this boundary condition, while the mesh remains fixed.
+
+\subsection{Convergence strategy}
+\label{sec:convergence-strategy}
+The solution is advanced with the implicit scheme of \autoref{eq:implicit}. The linear systems are solved with the FGMRES method and an incomplete LU preconditioner. The CFL number adapts to the progress of the linear solver. The upper limit of this adaptation has a surprisingly large influence. On mesh L2, Case~6 took about 5300 iterations to reduce the density residual to $10^{-11}$ with a limit of 100, but only 778 iterations with a limit of 1000 and twice the number of linear iterations. On L3 the turbulence equation did not tolerate the higher limit, so 100 was kept there. L2 and L3 solutions start from the interpolated solution on the next coarser mesh.
+
+\subsection{Fixed-lift mode}
+\label{sec:fixedliftmode}
+The lift constraint is satisfied by adjusting the angle of attack within the flow solution. At regular intervals the solver corrects $\alpha$ by $(\Cl^{\text{target}}-\Cl)/(\dd\Cl/\dd\alpha)$ with an estimated lift-curve slope. Flow and incidence then converge together. For the optimiser this has the advantage that $\alpha$ disappears as a variable and that every design it evaluates carries the required lift. On L3 the coupling between the controller and the slowly converging flow led to an oscillation that did not decay. The results on L3 were therefore computed at two fixed angles of attack and adjusted linearly to the target lift.
+
+\section{Shape parameterisation}
+\label{sec:ffd}
+
+The shape is controlled by free-form deformation (FFD) \cite{sederberg1986}. The aerofoil is embedded in a box, and the movement of the control points on this box is transferred smoothly to everything inside. The method has a useful property for optimisation: it describes the \emph{change} of the shape and not the shape itself, so the baseline is reproduced exactly when all variables are zero.
+
+With normalised box coordinates $s,t\in[0,1]$ in chordwise and normal direction, the vertical displacement of a surface point is
+\begin{equation}
+    \Delta y(s,t)=\sum_{i=0}^{n}\sum_{j=0}^{1}\binom{n}{i}s^i(1-s)^{n-i}\,t^{\,j}(1-t)^{1-j}\,\Delta P_{ij},
+    \label{eq:ffd}
+\end{equation}
+where $\Delta P_{ij}$ is the vertical displacement of control point $(i,j)$. A lattice of $10\times2$ points is used, so $n=9$. The first and last columns are kept fixed. This holds the leading and trailing edges almost in place. They are not fixed exactly, because the box is longer than the aerofoil by 0.5\,\% of the chord at each end, so the neighbouring control points have a small influence there. In the final design, both points move vertically by about $0.0002c$. The chord does not change, because the points only move vertically. Fixing the outer columns also removes a redundancy, because moving the leading edge relative to the trailing edge would rotate the aerofoil, which the angle of attack already does. The remaining 16 displacements form the design vector $\db$, with $d_0$ to $d_7$ on the lower and $d_8$ to $d_{15}$ on the upper row. \autoref{fig:ffd} shows the lattice for the baseline and for the final design.
+
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[width=0.88\textwidth]{figures/ffd-box.pdf}
+    \caption{FFD lattice with the 16 design variables. Grey: undeformed lattice and RAE~2822. Orange: final single-point design of \autoref{ch:optimisation}. The vertical scale is exaggerated.}
+    \label{fig:ffd}
+\end{figure}
+
+The Bernstein polynomials in \autoref{eq:ffd} are non-zero over the whole chord, so every variable influences the entire surface, with a maximum near its own control point. This guarantees smooth shapes. It also means that a very local modification, such as a small bump at the shock, cannot be represented with this number of variables.
+
+Because $s$ and $t$ are fixed for a given surface point, $\Delta y$ is linear in $\db$. The cross-sectional area is linear in the $y$-coordinates of the surface, so the area constraint is linear as well. Its gradient is a constant vector that has to be computed only once.
+
+\section{Mesh deformation}
+\label{sec:meshmotion}
+
+When the surface moves, the interior mesh must follow without cells collapsing, particularly the thin cells in the boundary layer. The mesh is treated as an elastic solid with the displaced aerofoil as boundary condition,
+\begin{equation}
+    \nabla\cdot\boldsymbol\sigma(\mathbf w)=\mathbf0,\qquad
+    \mathbf w=\Delta y\,\mathbf e_y\ \text{on the aerofoil},\qquad
+    \mathbf w=\mathbf0\ \text{on the far field},
+    \label{eq:elastic}
+\end{equation}
+where $\mathbf w$ is the displacement of the mesh. The stiffness, that is the elastic modulus of the solid, is chosen inversely proportional to the cell area. Small cells near the wall are then very stiff and move almost as a rigid body, while the large cells further out absorb the deformation. The equation is discretised with bilinear finite elements and solved with a sparse direct solver, which takes about one second on L1.
+
+As the elastic problem and the FFD are both linear, the deformed mesh is an exact linear combination of precomputed modes:
+\begin{equation}
+    \X(\db)=\X_0+\sum_{k=0}^{15}d_k\,\boldsymbol\Phi_k.
+    \label{eq:modes}
+\end{equation}
+Each mode $\boldsymbol\Phi_k$ is the mesh displacement for a unit value of one variable. \autoref{eq:modes} simplifies the calculation of gradients considerably, because $\dd\X/\dd d_k$ in \autoref{eq:adjoint-gradient} is just the constant $\boldsymbol\Phi_k$. As a test of robustness, random displacements of up to $\pm0.03c$ were applied to all variables simultaneously. The smallest corner angle in the mesh did not change. Mesh quality was never a limitation during the optimisation, where no variable exceeded $0.021c$.
+
+\section{Computation of gradients}
+\label{sec:adjoint-implementation}
+
+The theory of \autoref{sec:adjoint-theory} gives the derivative of an output at a fixed angle of attack. The optimisation problem, however, is posed at a fixed lift coefficient, and the solver output turned out to be incomplete. Two steps are therefore needed between the adjoint solution and the gradient that is passed to the optimiser. \autoref{sec:missing-term} identifies and corrects the error in the incidence sensitivity. \autoref{sec:fixedlift} eliminates the angle of attack and shows that this can be done before the adjoint solution instead of after it. \autoref{sec:adjoint-convergence} describes the settings and checks that make sure that only converged gradients are used.
+
+\subsection{Missing term in the incidence sensitivity}
+\label{sec:missing-term}
+The adjoint solver also returns the derivative of an output with respect to the angle of attack. This derivative is needed to convert gradients at fixed incidence into gradients at fixed lift. A comparison with finite differences showed that it was wrong, even in sign. The cause lies in the definition of the coefficients. Lift and drag follow from the force coefficients $C_x$ and $C_y$ in the axes of the aerofoil as
+\begin{equation}
+    \Cd=C_x\cos\alpha+C_y\sin\alpha,\qquad \Cl=-C_x\sin\alpha+C_y\cos\alpha .
+    \label{eq:projection}
+\end{equation}
+The angle of attack thus acts in two ways: it changes the flow, and it rotates the axes along which the force is measured. The solver takes the angle in \autoref{eq:projection} from the configuration file, and this value is not recorded by the differentiation tool. The second effect is therefore missing from the reported sensitivity. It can be added analytically. Differentiating \autoref{eq:projection} with the forces held constant gives
+\begin{equation}
+    \left.\pd{\Cd}{\alpha}\right|_{\text{axes}}=\Cl,\qquad
+    \left.\pd{\Cl}{\alpha}\right|_{\text{axes}}=-\Cd,\qquad
+    \left.\pd{\Cm}{\alpha}\right|_{\text{axes}}=0,
+    \label{eq:explicit}
+\end{equation}
+per radian. \autoref{tab:incidence} shows the effect for the baseline. With the correction, the sensitivity agrees with the finite-difference value to within 0.1\,\%.
+
+\begin{table}[H]
+    \centering
+    \caption{Derivative of the drag coefficient with respect to the angle of attack for the baseline on L1, at $\Cl=0.824$.}
+    \label{tab:incidence}
+    \begin{tabular}{l c}
+        \hline
+        \textbf{Source} & $\mathbf{\dd C_d/\dd\alpha}$ \textbf{(per degree)} \\
+        \hline
+        SU2 adjoint, as reported & $-0.00103$ \\
+        Correction, $\Cl\,\pi/180$ & $+0.01438$ \\
+        Adjoint with correction & $+0.01335$ \\
+        Central finite difference, $\pm0.05^\circ$ & $+0.01335$ \\
+        \hline
+    \end{tabular}
+\end{table}
+
+\subsection{Gradients at fixed lift}
+\label{sec:fixedlift}
+The optimiser needs the change of drag with the shape while the lift remains constant. If a shape change alters the lift, the incidence has to compensate, and this also changes the drag. Setting the total variation of $\Cl$ to zero and eliminating $\dd\alpha$ gives
+\begin{equation}
+    \left.\td{\Cd}{d_k}\right|_{\Cl}=\left.\pd{\Cd}{d_k}\right|_\alpha-c\left.\pd{\Cl}{d_k}\right|_\alpha,
+    \qquad
+    c=\frac{\dd\Cd/\dd\alpha}{\dd\Cl/\dd\alpha}=\td{\Cd}{\Cl}.
+    \label{eq:fixedlift}
+\end{equation}
+The conventional procedure solves separate adjoint problems for $\Cd$, $\Cl$ and $\Cm$ and combines the results afterwards. \autoref{eq:fixedlift} allows a more efficient alternative. As the adjoint problem is linear in the output, the combination can be made \emph{before} the solution. If $c$ is known, a single adjoint solution for
+\begin{equation}
+    J=\Cd-c\,\Cl
+    \label{eq:combined}
+\end{equation}
+returns the gradient at fixed lift directly. The same holds for the moment. The factor $c$ is the slope of the drag polar at fixed shape and is obtained from two additional flow solutions at $\Cl=0.824\pm0.001$, which converge quickly because they start from a nearly identical flow.
+
+The two procedures were compared for the baseline on L1. All 16 components of both gradients agree to within 0.6\,\%, with a median difference below 0.1\,\%. The verification in \autoref{sec:gradients} and the first stage of the optimisation with 16 variables were carried out with three separate adjoint solutions, before the combined formulation was introduced. All other optimisations use the combined formulation.
+
+The number of adjoint solutions is thereby reduced from three to two. There is also a built-in check. By construction $\dd J/\dd\alpha=0$, and the adjoint solver reports this derivative independently. On the baseline it was $-6\times10^{-6}$ per degree for drag, compared with $1.3\times10^{-2}$ for $\dd\Cd/\dd\alpha$ itself, and $1.4\times10^{-5}$ for the moment, compared with $2.6\times10^{-3}$. The most important advantage, robustness in the presence of an unstable flow, is discussed in \autoref{sec:instability}.
+
+\subsection{Convergence of the adjoint solver}
+\label{sec:adjoint-convergence}
+The adjoint solver works with a constant CFL number. At a value of 10 it converges slowly, whereas at 400 the linear solver makes no progress for some right-hand sides. In that case the iteration appears to run normally and returns a gradient that is almost zero, without any warning. A CFL number of 100 with up to 30 linear iterations proved reliable. In addition, the driver rejects every adjoint solution whose residual has not fallen below $10^{-5.5}$, so that an unconverged gradient can never reach the optimiser unnoticed.
+
+\section{Optimisation framework}
+\label{sec:framework}
+
+The preceding sections describe the individual components: mesh deformation, flow solution, adjoint solution and projection onto the design variables. This section shows how they are connected. The connection is written in Python and runs without manual intervention, from the proposal of a design to the return of its drag, constraints and gradients. \autoref{sec:structure} explains the sequence of the steps and the scaling of the problem. \autoref{sec:cost} compares the measured computing times and shows what the adjoint method saves in practice.
+
+\subsection{Structure}
+\label{sec:structure}
+\autoref{fig:framework} shows how the components work together. SLSQP proposes a design vector, from which the mesh follows by \autoref{eq:modes}. The flow is solved at fixed lift, starting from the solution of the previous design. If the optimiser requests gradients, the polar slopes and the two adjoint solutions follow, and the sensitivities with respect to all mesh nodes are projected onto the modes.
+
+\begin{figure}[!htb]
+\centering
+\begin{tikzpicture}[node distance=7mm and 11mm]
+    \node[block] (x) {SLSQP optimiser\\design vector $\db$};
+    \node[block, right=of x] (m) {Deformed mesh\\$\X_0+\sum d_k\boldsymbol\Phi_k$};
+    \node[solver, right=of m] (f) {Flow solution (SU2)\\at $\Cl=0.824$};
+    \node[solver, below=of f] (c) {Polar slopes $c$\\at $\Cl\pm0.001$};
+    \node[solver, below=of c] (a) {Two adjoint solutions\\$\Cd-c\,\Cl$ and $\Cm-c\,\Cl$};
+    \node[check, left=of a] (q) {Residual below limit?\\$\dd J/\dd\alpha\approx0$?};
+    \node[block, left=of q] (g) {Projection on modes\\$\nabla\Cd,\ \nabla\Cm,\ \nabla A$};
+    \draw[flow] (x) -- (m); \draw[flow] (m) -- (f); \draw[flow] (f) -- (c); \draw[flow] (c) -- (a); \draw[flow] (a) -- (q);
+    \draw[flow] (q) -- node[above, font=\footnotesize]{yes} (g); \draw[flow] (g) -- node[left, font=\footnotesize, align=right]{gradients} (x);
+    \draw[flow] (f.north) -- ++(0,5mm) -| node[pos=0.25, above, font=\footnotesize]{$\Cd,\ \Cm,\ A$} (x.north);
+    \draw[flow] (q.north) |- node[pos=0.28, right, font=\footnotesize]{no: accelerate or stop} (c.west);
+\end{tikzpicture}
+\caption{Optimisation framework. Blue blocks are SU2 computations. The most important parts of the code are listed in \autoref{app:code}.}
+\label{fig:framework}
+\end{figure}
+
+SLSQP is used in the implementation of SciPy \cite{scipy2020}. The design variables are scaled by $0.01c$, the drag by 200 counts, the moment constraint by 0.05 and the area constraint by $0.01c^2$, so that all quantities seen by the optimiser are of order one. The optimisation proceeds in two stages. Stage~1 starts from the RAE~2822 on the coarse mesh L1, where a flow solution takes less than a minute under good conditions. Stage~2 continues from the result on the medium mesh L2. The large changes of shape are thus made cheaply, and the expensive mesh is needed only for the final adjustment.
+
+\subsection{Computational cost}
+\label{sec:cost}
+\autoref{tab:cost} lists the median computing times on the two processor cores that were available. They illustrate the benefit of the adjoint method in practice. On L2 a complete gradient for drag and moment takes 686 seconds, little more than twice the time of a flow solution. Three quarters of this time is spent on the two auxiliary flow solutions for the polar slope and only one quarter on the adjoint solutions themselves. The same gradient from central finite differences would require 32 flow solutions, or more than two and a half hours. The advantage is a factor of 14 with 16 variables, and it would double with 32, since the cost of the adjoint gradient does not depend on their number.
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Median computing time per design on two processor cores, in seconds. The values for finite differences are calculated from the time of one flow solution.}
+    \label{tab:cost}
+    \begin{tabular}{l r r}
+        \hline
+        \textbf{Step} & \textbf{L1} & \textbf{L2} \\
+        \hline
+        Flow solution at fixed lift & 23 & 295 \\
+        \hline
+        Two flow solutions for the polar slopes & 35 & 516 \\
+        Adjoint solution for drag & 13 & 74 \\
+        Adjoint solution for moment & 18 & 96 \\
+        \textbf{Complete gradient, adjoint} & \textbf{66} & \textbf{686} \\
+        \hline
+        Gradient by central differences, 32 flow solutions & 736 & 9440 \\
+        \hline
+    \end{tabular}
+\end{table}
+
+The flow solutions during the optimisation are cheap because they start from the previous design. The table also shows the reason for the two-stage procedure. An iteration on L2 takes about ten times as long as one on L1. The 19 iterations of stage~1 took less than an hour in total, and the six iterations of stage~2 almost two hours.

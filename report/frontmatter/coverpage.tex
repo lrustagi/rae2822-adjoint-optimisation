@@ -1,0 +1,15 @@
+%% Cover: full-page image, dark band with title, white TU Delft logo
+\newcommand\makecover{%
+  \begin{titlepage}%
+  \thispagestyle{empty}%
+  \begin{tikzpicture}[remember picture, overlay]
+    \node[inner sep=0pt, anchor=south] at (current page.south) {\includegraphics[width=\paperwidth, height=\paperheight]{figures/titlepic.jpg}};
+    \fill[black!88!blue, opacity=0.84] (current page.north west) rectangle ([yshift=-0.32\paperheight]current page.north east);
+    \node[anchor=north east, text=white, font=\large] at ([xshift=-20mm, yshift=-13mm]current page.north east) {\@coverheader};
+    \node[anchor=north west, text=white, text width=0.82\paperwidth, align=left] (T) at ([xshift=20mm, yshift=-24mm]current page.north west) {\begin{minipage}{0.82\paperwidth}\raggedright\hyphenpenalty=10000\exhyphenpenalty=10000\spaceskip=0pt\xspaceskip=0pt\largetitlestyle\fontsize{38}{45}\selectfont\@title\par\end{minipage}};
+    \node[anchor=north west, text=white, text width=0.82\paperwidth, align=left] (S) at ([yshift=-4mm]T.south west) {\fontsize{17}{21}\selectfont\@subtitle};
+    \node[anchor=north west, text=white] at ([yshift=-3mm]S.south west) {\large\@author};
+    \node[anchor=south west] at ([xshift=11mm, yshift=9mm]current page.south west) {\includegraphics[height=17mm]{layout/tudelft/logo-white.pdf}};
+  \end{tikzpicture}%
+  \end{titlepage}%
+}

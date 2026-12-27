@@ -1,0 +1,34 @@
+\chapter{Conclusion and Recommendations}
+\label{ch:conclusion}
+
+This chapter closes the report. \autoref{sec:conclusion} answers the objectives set in \autoref{ch:introduction} one by one and states what the results do and do not show. \autoref{sec:recommendations} lists the steps that should follow, in order of priority.
+
+\section{Conclusion}
+\label{sec:conclusion}
+The aim of this project was to design an aerofoil with minimum drag at a prescribed transonic condition and to establish how far the result can be trusted. The RAE~2822 was optimised for ADODG Case~2 at $M_\infty=0.734$, $\Cl=0.824$ and $Re=6.5\times10^6$, with a limit on the pitching moment and a minimum cross-sectional area. The objectives stated in \autoref{ch:introduction} lead to the following conclusions.
+
+\textbf{Flow model.} The RANS model with the Spalart--Allmaras turbulence model reproduces the measured pressure distribution of AGARD Case~6 with a root-mean-square difference of 0.027 on the upper and 0.018 on the lower surface outside the shock region. The shock lies 1.9\,\% of the chord too far upstream. The grid convergence index of the drag is 2.3\,\% on the finest mesh. At matched lift, the drag on the medium mesh is about 11 counts above the measured value, which is typical of this turbulence model.
+
+\textbf{Gradients.} The adjoint gradients agree with finite differences to within 0.7\,\% for all 16 variables at the baseline. To reach this agreement, a term missing from the incidence sensitivity of the solver had to be added. Near the optimum, the drag gradient is so small that its relative accuracy decreases, which limits how precisely the optimum can be located.
+
+\textbf{Optimised design.} The drag decreases from 203.4 to 118.6 counts on the medium mesh. The fine mesh confirms the result with a decrease from 195.5 to 113.1 counts, or 42.1\,\%. The lift and area constraints are satisfied. The moment constraint is satisfied on the medium mesh and exceeded by 0.0005 on the fine mesh.
+
+\textbf{Physical mechanism.} The entire reduction is pressure drag. The forward upper surface is flatter and the thickness lies further aft. The flow reaches its highest speed close to the nose and then slows down gradually, so that the strong shock with a local Mach number of 1.33 is replaced by a weak compression spread over 15\,\% of the chord. The separation behind the shock disappears.
+
+\textbf{Dependence on parameters and conditions.} Between 8 and 24 design variables, the optimum changes by less than two counts. The dependence on the flight condition is much stronger. A deviation of 0.006 in Mach number costs 12 to 13 counts, and below about Mach 0.713 the optimised aerofoil has more drag than the original. With respect to lift the advantage is retained over the range examined, $\Cl=0.79$ to 0.846, but the drag rises on both sides of the design value. The reduction of 82 to 85 counts agrees with published results, which lie between 83 and 97 counts.
+
+\textbf{Stability.} An intermediate design has a flow that is unstable at a fixed angle of attack and stable at a fixed lift coefficient, which made the standard adjoint iteration diverge. A formulation of the adjoint problem at fixed lift, accelerated with Anderson's method, solved the problem. The final design is stable at the design point, but its lift curve still turns back between $\Cl=0.810$ and 0.818.
+
+The central conclusion is that the method works and that its result is reliable for the problem that was posed. The aerofoil itself is not ready for use on an aircraft. It is a demonstration of how much a few thousandths of the chord can change at transonic speed, and of how narrow the range of conditions is in which this benefit exists.
+
+\section{Recommendations}
+\label{sec:recommendations}
+The following steps are recommended, in order of priority. The first three close the largest gaps between the present result and a usable design, and the others improve its accuracy or extend its scope.
+\begin{enumerate}
+    \item \textbf{Complete the multi-point optimisation on the medium mesh.} At least one condition near Mach 0.70 and a second lift coefficient should be included, the latter also to avoid the unstable interval of the lift curve, with the moment constraint enforced on this mesh and tightened by the difference of 0.0005 found between L2 and L3.
+    \item \textbf{Repeat the final comparison with a second turbulence model,} for example the SST $k$--$\omega$ model. This is the only way to estimate the model error in the drag reduction.
+    \item \textbf{Add local thickness constraints} at typical spar positions of 15\,\% and 65\,\% of the chord.
+    \item \textbf{Examine the sensitivity to small shape errors,} by perturbing the design variables within realistic manufacturing tolerances and recomputing the drag.
+    \item \textbf{Improve the numerical accuracy,} first with a second-order scheme for the turbulence equation and then with a finer mesh, until the requirement of one count is met.
+    \item \textbf{Extend the method to a swept wing.} The adjoint cost does not depend on the number of variables, but the meshes become much larger and require a computing cluster.
+\end{enumerate}

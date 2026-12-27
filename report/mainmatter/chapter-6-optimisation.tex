@@ -1,0 +1,267 @@
+\chapter{Optimisation Results}
+\label{ch:optimisation}
+
+This chapter presents the solution of ADODG Case~2. \autoref{sec:opt-baseline} analyses the baseline at the design condition. \autoref{sec:stage1} follows the first stage of the optimisation on the coarse mesh, \autoref{sec:instability} explains the instability encountered at the transition to the medium mesh, and \autoref{sec:stage2} describes the second stage. The final aerofoil is analysed in \autoref{sec:final}, checked on the fine mesh in \autoref{sec:finecheck}, and tested for optimality in \autoref{sec:kkt}. \autoref{sec:dvstudy} examines the influence of the number of design variables.
+
+\section{Baseline at the design condition}
+\label{sec:opt-baseline}
+
+The design condition is more severe than the validation case. The Mach number is slightly higher and the lift coefficient rises from 0.73 to 0.82. The supersonic pocket of the RAE~2822 now reaches more than half a chord above the surface (\autoref{fig:contours}, left), and the flow accelerates along the entire pocket to a surface Mach number of 1.33 just ahead of the shock at 57\,\% of the chord. Behind the shock the skin friction on L3 is negative between 58\,\% and 61\,\% of the chord (\autoref{fig:friction}). The shock is thus strong enough to separate the boundary layer locally, although the flow reattaches.
+
+On mesh L2 the drag is 203.4 counts at an incidence of $2.86^\circ$. This lies within the range of 194 to 204 counts of four of the five published baselines in \autoref{tab:literature}. More than two thirds of it, 143.6 counts, is pressure drag. The moment coefficient is $-0.0955$ and violates the constraint. The optimiser therefore has two tasks at the same time: to reduce the drag, and to shift the load forward until the moment is acceptable.
+
+\section{Stage 1: optimisation on the coarse mesh}
+\label{sec:stage1}
+
+\autoref{fig:history} shows the history of both stages, and \autoref{app:data} lists the values. Two iterations are sufficient to lower the drag on L1 from 228.6 to 142.8 counts. \autoref{fig:evolution} shows what happens. The first iteration is a cautious step along the scaled gradient with little effect on the pressure distribution. The second uses the curvature information gained from it and is much larger. The forward upper surface becomes flatter, the pressure plateau now falls instead of rising towards the shock, and the shock itself is replaced by a much weaker recompression.
+
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[width=\textwidth]{figures/history.pdf}
+    \caption{Drag and pitching moment during the optimisation. The jump at iteration 19 is caused by the change of mesh and not by a change of the design.}
+    \label{fig:history}
+\end{figure}
+
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[width=\textwidth]{figures/evolution.pdf}
+    \caption{Development of the upper-surface pressure (left) and of the shape (right) during stage~1. The vertical scale of the shape is exaggerated.}
+    \label{fig:evolution}
+\end{figure}
+
+This large step violates the moment limit. The following iterations return to the limit and then move along it, trading small amounts of drag against moment. Seventeen iterations after the second one gain only 3.7 counts in total. This division into a short phase with large gains and a long phase with small ones is typical of transonic drag minimisation. Once the shock has gone, the remaining improvements come from fine adjustments of the pressure distribution. The stage was ended after 19 iterations at 139.0 counts.
+
+\section{An instability at fixed incidence}
+\label{sec:instability}
+
+The transition from the coarse to the medium mesh was expected to be a routine step. Instead, the first gradient computation on L2 failed. The cause proved to be a property of the flow and not an error in the software, and finding it changed the way in which the gradients are computed in this project. The investigation is therefore described in the order in which it took place. \autoref{sec:inst-observation} states what was observed, \autoref{sec:inst-cause} traces it to the shape of the lift curve, and \autoref{sec:inst-solution} explains the two measures that made the optimisation possible.
+
+\subsection{Observation}
+\label{sec:inst-observation}
+When the design from stage~1 was transferred to L2, the flow solution at fixed lift converged without difficulty. The adjoint solution for the drag did not. After an initial decrease its residual grew steadily, and this happened at every CFL number tested and also when the linear systems were solved much more accurately. A sensitivity that grows without bound cannot be used in any form.
+
+\subsection{Cause}
+\label{sec:inst-cause}
+As shown in \autoref{sec:discrete-adjoint}, the adjoint iteration inherits the stability of the flow iteration. This suggested that the flow itself might be unstable. The hypothesis is easily tested. The converged solution was used as the initial condition of a new computation, now with a fixed angle of attack instead of a fixed lift coefficient. A stable solution would remain unchanged. Instead, the residual first fell slightly and then grew exponentially (\autoref{fig:instability}b). The solution moves away from the converged state on its own, although the change in lift is still tiny after 1500 iterations. The growth rate was $5.8\times10^{-4}$ decades per iteration, compared with $6.0\times10^{-4}$ for the adjoint residual. The nearly identical rates confirm that both computations show the same unstable mode.
+
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[width=\textwidth]{figures/instability.pdf}
+    \caption{(a) Pressure distribution at the start of stage~2 and of the final design on L2. (b) Density residual ($\log_{10}$) of the flow at the start of stage~2, restarted at constant incidence. (c) Residual ($\log_{10}$) of the standard drag adjoint and of the fixed-lift adjoint with Anderson acceleration.}
+    \label{fig:instability}
+\end{figure}
+
+The physical reason is visible in \autoref{fig:instability}a. The pressure distribution has two suction peaks. The flow recompresses at 54\,\% of the chord, accelerates again and reaches a second maximum at 60\,\%. This is the configuration of two nearly merging supersonic regions that Kuzmin and Ryabinin \cite{kuzmin2012} connect with jumps of the lift coefficient. The lift curve in \autoref{fig:liftcurves} makes the consequence explicit. It was computed at prescribed lift coefficients, so that also those parts can be reached which are not accessible at a prescribed incidence. For the RAE~2822, the lift rises almost linearly with the incidence. For the design at the start of stage~2, the curve is nearly vertical over a wide range, and between $\Cl=0.818$ and 0.824 it turns back: the incidence \emph{falls} from $2.679^\circ$ to $2.673^\circ$ while the lift rises. The slope is negative just below the design lift.
+
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[width=0.92\textwidth]{figures/lift-curves.pdf}
+    \caption{Lift curves (left) and drag polars (right) at $M_\infty=0.734$ on L2, computed at prescribed lift coefficients. The dotted line marks the design lift.}
+    \label{fig:liftcurves}
+\end{figure}
+
+The mechanism of the instability follows directly from a negative slope. If the lift increases slightly by a random disturbance at constant $\alpha$, the flow belonging to the higher lift would require a \emph{lower} incidence. At the actual incidence it is therefore pushed further in the same direction. When the lift is prescribed, the incidence adjusts itself to the disturbance, and the equilibrium is restored. The same flow is thus unstable at fixed incidence and stable at fixed lift. A wing section whose lift curve turns back has, in addition, more than one steady flow at the same incidence, which is precisely the situation described in \autoref{sec:nonunique}. The optimisation problem is posed at fixed lift, so its solution and its gradients remain perfectly well defined.
+
+\subsection{Solution}
+\label{sec:inst-solution}
+Two measures were taken. The first is the fixed-lift formulation of \autoref{eq:combined}. Its benefit can be understood from the structure of the problem. Close to the point where the lift curve becomes vertical, the Jacobian $\partial\R/\partial\ub$ has one eigenvalue $\varepsilon$ close to zero, with right eigenvector $\mathbf v$. The response of the flow to a change in incidence is then dominated by this mode:
+\begin{equation}
+    \td{\ub}{\alpha}=-\left(\pd{\R}{\ub}\right)^{-1}\pd{\R}{\alpha}\approx\frac{a}{\varepsilon}\,\mathbf v
+    \qquad\Longrightarrow\qquad
+    c=\frac{\dd\Cd/\dd\alpha}{\dd\Cl/\dd\alpha}\approx\frac{(\partial\Cd/\partial\ub)\,\mathbf v}{(\partial\Cl/\partial\ub)\,\mathbf v},
+    \label{eq:mode}
+\end{equation}
+where $a$ is a constant. For the combined output $J=\Cd-c\,\Cl$ it follows that $(\partial J/\partial\ub)\,\mathbf v\approx0$. The right-hand side of the adjoint equation has practically no component that excites the critical mode. The separate adjoint solutions for $\Cd$ and $\Cl$, by contrast, contain this component with a factor $1/\varepsilon$. They become very large, and their difference suffers from cancellation.
+
+The approximation leaves a small residual excitation, which would still grow slowly. The second measure removes it. The adjoint iteration is run in blocks of 80 iterations. Each block damps all fast modes and leaves only the few slow or growing ones. From the starting points $\mathbf x_i$ and results $\mathbf F(\mathbf x_i)$ of up to eight blocks, Anderson's method \cite{anderson1965,walker2011} calculates the combination that is closest to a fixed point:
+\begin{equation}
+    \mathbf x_{n+1}=\sum_i\beta_i\mathbf F(\mathbf x_i),\qquad
+    \boldsymbol\beta=\arg\min_{\sum\beta_i=1}\Big\|\sum_i\beta_i\left[\mathbf F(\mathbf x_i)-\mathbf x_i\right]\Big\| .
+    \label{eq:anderson}
+\end{equation}
+Since the growing modes are few and are represented in the stored vectors, they are eliminated by the combination regardless of whether they grow or decay. The approach is related to the recursive projection method of Shroff and Keller \cite{shroff1993}, which treats the unstable subspace of a fixed-point iteration separately. \autoref{fig:instability}c shows the result. The residual of the formerly divergent problem falls below $10^{-6}$ within about 900 iterations.
+
+The check of \autoref{sec:fixedlift} also shows the limit of this approach. For the design at the start of stage~2, $\dd J/\dd\alpha$ was $-9\times10^{-4}$ per degree for the drag and $-5\times10^{-3}$ for the moment, much larger than for the baseline. Close to the critical point, small errors in $c$ and in the adjoint solution are amplified by the factor $1/\varepsilon$. The first gradients of stage~2 are therefore less accurate than all others. The optimiser tolerated this, and for the later designs the values were smaller again.
+
+\section{Stage 2: optimisation on the medium mesh}
+\label{sec:stage2}
+
+Evaluated on L2, the design of stage~1 has a drag of only 119.8 counts, but its moment coefficient of $-0.0945$ violates the limit. A finer mesh resolves the rear loading better and yields a more negative moment. The first iteration of stage~2 restores feasibility and overshoots to $\Cm=-0.0889$ at the cost of 4 counts. The second recovers most of this, and the third reaches 118.7 counts with all constraints satisfied. The following three iterations gain less than 0.2 counts together. The optimisation was stopped at this point, with a drag of 118.6 counts. The convergence tolerance of SLSQP itself, which is much tighter, had not been reached.
+
+The special treatment of the adjoint was needed only at the start of the stage. From the second iteration onwards, the adjoint solutions converged within 180 to 450 iterations. The second suction peak is unfavourable for the drag, as it ends in an additional weak shock, and the optimiser removes it at the design condition. The slope of the lift curve at the design point becomes positive again, and the flow is stable. \autoref{fig:liftcurves} shows, however, that the critical region has not vanished. It has only moved to a slightly lower lift: for the final design, the curve turns back between $\Cl=0.810$ and 0.818. The consequences are discussed in \autoref{sec:liftsweep}.
+
+\section{The optimised aerofoil}
+\label{sec:final}
+
+The optimiser returns a set of 16 numbers and a drag value, but no explanation. This section works out why the new shape has less drag, using the flow solutions of the baseline and of the final design. It starts from the change in geometry (\autoref{sec:final-shape}) and follows its effect on the flow over the upper surface (\autoref{sec:shock-removal}). It then shows how lift and moment are redistributed so that the constraints remain satisfied (\autoref{sec:redistribution}), and finally separates the drag into its pressure and friction parts (\autoref{sec:dragbreakdown}). Unless stated otherwise, the comparison is made on L2 at the same lift coefficient of 0.824.
+
+\subsection{Shape}
+\label{sec:final-shape}
+\autoref{fig:shape} compares the optimised aerofoil with the RAE~2822, and \autoref{fig:geometry} shows the differences in detail. The contour moves by no more than 6 thousandths of the chord, which is hardly visible at true scale. Three changes can be distinguished:
+\begin{itemize}
+    \item The \textbf{thickness moves aft}. The maximum thickness falls marginally from 12.1\,\% to 12.0\,\%, but its position moves from 38\,\% to 44\,\% of the chord. The aerofoil is up to one per cent of the chord thinner in the front third and correspondingly thicker behind 45\,\%. The area remains exactly the same, so this constraint is active.
+    \item The \textbf{forward upper surface is flatter}. Between the nose and 45\,\% of the chord it lies up to $0.006c$ lower, and behind this it lies up to $0.0035c$ higher.
+    \item The \textbf{camber is reduced over the first three quarters} of the chord, by up to $0.002c$, and increased near the trailing edge. The position of maximum camber moves from 76\,\% to 79\,\% of the chord.
+\end{itemize}
+
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[width=0.72\textwidth]{figures/shape-cp.pdf}
+    \caption{Pressure distribution on L2 and shape of the RAE~2822 and of the optimised aerofoil at $M_\infty=0.734$ and $\Cl=0.824$. The vertical scale of the shape is exaggerated.}
+    \label{fig:shape}
+\end{figure}
+
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[width=\textwidth]{figures/geometry.pdf}
+    \caption{Thickness distribution, camber line and vertical displacement of the two surfaces.}
+    \label{fig:geometry}
+\end{figure}
+
+\subsection{How the shock is removed}
+\label{sec:shock-removal}
+The pressure distribution of the RAE~2822 rises steadily from the nose to the shock. The flow keeps accelerating and enters the shock at its highest Mach number, 1.33. On the optimised aerofoil this is reversed. A strong acceleration around the nose produces a suction peak with a local Mach number of 1.35 at only 3\,\% of the chord. From there the flow \emph{decelerates} continuously along the flat upper surface. At 45\,\% of the chord the surface Mach number has fallen to 1.18. The return to subsonic flow then takes place between 49\,\% and 64\,\% of the chord, over a distance of 15\,\% of the chord, instead of in a single step.
+
+According to \autoref{eq:entropy}, the reduction of the Mach number ahead of the recompression from 1.33 to 1.18 alone would lower the entropy rise of a normal shock by a factor of 7.5, and the actual recompression is even more gradual. The peak at the nose does no harm, because the curved surface in this region generates compression waves that slow the flow almost without loss.
+
+\autoref{fig:contours} confirms this picture in the flow field. The supersonic pocket of the baseline is closed by a sharp vertical front. For the optimised aerofoil the pocket has about the same size, but its rear boundary is irregular and the Mach number falls gradually towards it. The small waves in the sonic line show that weak compression waves remain. The flow is not completely free of shocks, but the remaining ones are weak.
+
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[width=\textwidth]{figures/mach-contours.pdf}
+    \caption{Local Mach number at the design condition on mesh L3. The white line marks Mach~1.}
+    \label{fig:contours}
+\end{figure}
+
+\subsection{Redistribution of lift and moment}
+\label{sec:redistribution}
+The weaker suction ahead of the former shock costs lift, which has to be generated elsewhere. \autoref{tab:load} divides the lift and the pitching moment into contributions of individual parts of the aerofoil, obtained by integrating the pressure on L2.
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Contributions of the surface pressure to the normal force and to the moment about the quarter chord, mesh L2.}
+    \label{tab:load}
+    \begin{tabular}{l r r r r r r}
+        \hline
+         & \multicolumn{3}{c}{\textbf{Normal force}} & \multicolumn{3}{c}{\textbf{Moment}} \\
+        \textbf{Part of the surface} & \textbf{RAE 2822} & \textbf{Optimised} & \textbf{Change} & \textbf{RAE 2822} & \textbf{Optimised} & \textbf{Change} \\
+        \hline
+        Upper, $x/c<0.10$ & $0.109$ & $0.128$ & $+0.018$ & $0.0207$ & $0.0245$ & $+0.0038$ \\
+        Upper, $0.10$ to $0.35$ & $0.286$ & $0.281$ & $-0.005$ & $0.0057$ & $0.0069$ & $+0.0012$ \\
+        Upper, $0.35$ to $0.58$ & $0.285$ & $0.229$ & $-0.056$ & $-0.0602$ & $-0.0478$ & $+0.0124$ \\
+        Upper, $0.58$ to $1$ & $0.082$ & $0.119$ & $+0.037$ & $-0.0322$ & $-0.0485$ & $-0.0162$ \\
+        Lower, $x/c<0.35$ & $0.027$ & $0.046$ & $+0.019$ & $0.0113$ & $0.0115$ & $+0.0001$ \\
+        Lower, $0.35$ to $1$ & $0.034$ & $0.021$ & $-0.014$ & $-0.0409$ & $-0.0388$ & $+0.0021$ \\
+        \hline
+        Total & $0.824$ & $0.823$ & $0.000$ & $-0.0956$ & $-0.0921$ & $+0.0035$ \\
+        \hline
+    \end{tabular}
+\end{table}
+
+The middle of the upper surface loses the most. It is compensated in three places: around the nose, on the lower surface ahead of 35\,\% of the chord, and on the upper surface behind the former shock position. The last of these has the largest effect but also the longest lever arm, and on its own it would make the moment considerably more negative. The gain of lift ahead of the quarter chord and the lower load over the middle outweigh it. This is how the moment coefficient improves from $-0.0955$ to exactly $-0.0920$, although the rear of the upper surface carries more lift.
+
+\subsection{Drag breakdown}
+\label{sec:dragbreakdown}
+\autoref{fig:friction} and \autoref{tab:breakdown} divide the drag into pressure and friction. On L2 the pressure drag falls by 61\,\%, from 143.6 to 55.8 counts, while the friction drag \emph{increases} by 3 counts. The complete reduction is thus pressure drag. The skin-friction distribution explains the increase. On the baseline, friction collapses at the shock and remains low behind it, because the boundary layer is thick and has just been separated. On the optimised aerofoil the boundary layer passes through the milder recompression without separating and keeps a fuller velocity profile up to the trailing edge, which means a higher wall friction. The small penalty is the reverse side of a much larger gain.
+
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[width=\textwidth]{figures/friction-breakdown.pdf}
+    \caption{Skin friction on the upper surface on L3 (left) and division of the drag into pressure and friction (right).}
+    \label{fig:friction}
+\end{figure}
+
+\begin{table}[H]
+    \centering
+    \caption{Drag breakdown in counts. The pressure drag was integrated from the surface pressure, and the friction drag is the difference from the total. The L3 values are for the computed solutions closest to the target lift.}
+    \label{tab:breakdown}
+    \begin{tabular}{l l c c c c}
+        \hline
+        \textbf{Mesh} & \textbf{Aerofoil} & $\mathbf{C_l}$ & \textbf{Pressure} & \textbf{Friction} & \textbf{Total} \\
+        \hline
+        \tablerows{tables/breakdown}
+        \hline
+    \end{tabular}
+\end{table}
+
+\section{Check on the fine mesh}
+\label{sec:finecheck}
+
+An optimiser can exploit the discretisation error of the mesh on which it works. A shape would then appear to be good only because the error happens to be favourable for it. To exclude this, both aerofoils were recomputed on L3, which has four times as many cells and played no part in the optimisation. \autoref{tab:results} summarises the results.
+
+\begin{table}[H]
+    \centering
+    \caption{Results for ADODG Case~2 at $\Cl=0.824$. The L3 values were adjusted linearly to the target lift from two solutions at fixed incidence.}
+    \label{tab:results}
+    \begin{tabular}{l l c c c c l}
+        \hline
+        \textbf{Mesh} & \textbf{Aerofoil} & $\boldsymbol\alpha$ & $\mathbf{C_d}$ \textbf{(counts)} & $\mathbf{C_m}$ & $\mathbf{A/A_0}$ & \textbf{Constraints} \\
+        \hline
+        L2 & RAE 2822 & $2.858^\circ$ & 203.4 & $-0.0955$ & 1.0000 & $\Cm$ violated \\
+        L2 & Optimised & $2.706^\circ$ & 118.6 & $-0.0920$ & 1.0000 & all satisfied \\
+        \hline
+        L3 & RAE 2822 & $2.803^\circ$ & 195.5 & $-0.0969$ & 1.0000 & $\Cm$ violated \\
+        L3 & Optimised & $2.686^\circ$ & 113.1 & $-0.0925$ & 1.0000 & $\Cm$ exceeded by 0.0005 \\
+        \hline
+    \end{tabular}
+\end{table}
+
+The drag of both aerofoils is lower on L3, by 7.9 counts for the baseline and by 5.5 counts for the optimised shape. The difference between them changes much less. The reduction is 82.4 counts on L3, compared with 84.8 counts on L2, or 42.1\,\% compared with 41.7\,\%. The improvement is therefore a property of the aerofoil and not of the mesh.
+
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[width=0.6\textwidth]{figures/cp-fine.pdf}
+    \caption{Pressure distribution of the optimised aerofoil on the medium and fine mesh.}
+    \label{fig:cpfine}
+\end{figure}
+
+The pressure distributions in \autoref{fig:cpfine} coincide almost everywhere. Differences appear only in the recompression between 50\,\% and 62\,\% of the chord. L3 resolves weak waves there that L2 smooths out. They indicate that a further optimisation on L3 would probably modify this region slightly.
+
+The moment coefficient of the optimised aerofoil on L3 is $-0.0925$ and exceeds the limit by 0.0005. The constraint was enforced on L2, where it is satisfied exactly, and the deviation reflects the mesh dependence of $\Cm$. For a design intended for use, the limit should be tightened by this amount during the optimisation, or the last iterations should be carried out on the finer mesh.
+
+The adjustment to the target lift deserves a remark. For the baseline, the two computed solutions lie on either side of $\Cl=0.824$. For the optimised aerofoil the closest solution has $\Cl=0.8244$, so the adjustment is a small extrapolation. It changes the drag by only 0.05 counts.
+
+\section{Optimality of the result}
+\label{sec:kkt}
+
+The KKT conditions of \autoref{eq:kkt} provide an independent assessment of how close the design is to an optimum. With the moment and area constraints active, the drag gradient should be a combination of the two constraint gradients:
+\begin{equation}
+    \nabla\Cd=\mu_m\nabla\Cm+\mu_A\nabla A+\mathbf e,
+    \qquad \mu_m,\ \mu_A\ge0,
+    \label{eq:kkt-applied}
+\end{equation}
+with a remainder $\mathbf e$ that vanishes at the optimum. The multipliers were determined by a least-squares fit to the last gradient that was computed, one iteration before the final design. The result is $\mu_m=0.011$ and $\mu_A=0.068$. Both are positive, as required, so both constraints really do hold back the drag. The norm of the drag gradient has fallen from 0.72 at the start of stage~2 and 0.81 at the baseline to 0.036, and the remainder has a norm of 0.022, or 3\,\% of the baseline value.
+
+The multipliers can be read as prices. Relaxing the moment limit by 0.001 would save about 0.1 counts, and increasing the required area by one per cent would cost about 0.5 counts. Close to the optimum, both constraints are therefore cheap. The remainder shows that the design is near an optimum but not exactly at it. This is consistent with the decision to stop at a practical criterion and with the limited precision of small gradients found in \autoref{sec:gradients-optimum}. In view of the last iterations, the possible further gain with these 16 variables is estimated at well below one count on L2.
+
+\section{Influence of the number of design variables}
+\label{sec:dvstudy}
+
+The choice of 16 design variables was made before the optimisation and is to some degree arbitrary. Too few variables could exclude the best shape, while too many make the search longer without a noticeable benefit. To find out whether the result depends on this choice, the first stage was repeated on L1 with 8 and with 24 design variables, with all other settings unchanged. The coarse mesh is sufficient for this purpose, as only the differences between the three runs matter. \autoref{tab:dvs} and \autoref{fig:dvs} show the results.
+
+\begin{table}[H]
+    \centering
+    \caption{Influence of the number of design variables on mesh L1. The drag of the baseline on this mesh is 228.6 counts.}
+    \label{tab:dvs}
+    \begin{tabular}{c c c c c c}
+        \hline
+        \textbf{Variables} & \textbf{Iterations} & \textbf{Flow evaluations} & $\mathbf{C_d}$ \textbf{(counts)} & \textbf{Reduction} & $\mathbf{C_m}$ \\
+        \hline
+        8 & 18 & 20 & 140.9 & 87.7 & $-0.0917$ \\
+        16 & 19 & 21 & 139.0 & 89.6 & $-0.0920$ \\
+        24 & 18 & 21 & 139.4 & 89.2 & $-0.0919$ \\
+        \hline
+    \end{tabular}
+\end{table}
+
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[width=\textwidth]{figures/dv-study.pdf}
+    \caption{Convergence of the drag (left) and final pressure distribution (right) for three numbers of design variables.}
+    \label{fig:dvs}
+\end{figure}
+
+All three parameterisations lead to nearly the same aerofoil and to drag values within two counts. Eight variables are enough to remove the shock, although more iterations are needed for it. Doubling the number to 16 yields another 1.9 counts. A further increase to 24 brings no improvement after a similar number of iterations. This does not mean that a larger design space has a worse optimum. It contains more shapes, but the optimiser also has to learn the curvature in more directions. All three runs were still improving slowly when they were stopped, so the order of the last two is not significant. He et al.\ made a similar observation \cite{he2019}. On one of their meshes the optimised drag fell from 119.9 counts with 8 variables to 118.1 counts with 100, while an attempt with 160 variables failed. For the available computing time, 16 variables are a reasonable compromise.
+
+The fact that three different design spaces lead to the same type of pressure distribution is also a sign of robustness. The solution is not an accident of the chosen control points.

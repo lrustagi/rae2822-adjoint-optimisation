@@ -1,0 +1,186 @@
+\chapter{Problem Definition}
+\label{ch:problem}
+
+This chapter turns the aim of the project into a well-defined problem. \autoref{sec:baseline-aerofoil} introduces the aerofoil and the experiment used for validation, and \autoref{sec:benchmark} the optimisation benchmark together with published results. \autoref{sec:requirements} lists the requirements against which the work is judged, \autoref{sec:assumptions} the assumptions behind it, and \autoref{sec:plan} the project plan and the changes made to it.
+
+\section{Baseline aerofoil and validation experiment}
+\label{sec:baseline-aerofoil}
+
+The RAE~2822 is a supercritical aerofoil with a maximum thickness of 12.1\,\% of the chord, located at 38\,\% of the chord. Its geometry is defined by 65 tabulated points per surface with a closed, sharp trailing edge. Cook, McDonald and Firmin measured surface pressures, boundary layers and wakes for a range of subcritical and supercritical conditions \cite{cook1979}. Case~6 of that data set is used here. It has a clear supersonic region that ends in a moderately strong shock without large separation, which makes it demanding but still within the range of a RANS model.
+
+The conditions deserve attention. The wind-tunnel settings of Case~6 were $M_\infty=0.725$, $\alpha=2.92^\circ$ and $Re=6.5\times10^6$. In a tunnel, however, the walls constrain the streamlines and change the effective incidence and Mach number. A computation in free air at the tunnel settings therefore represents a different flow. The NASA/NPARC validation archive computes the case at $M_\infty=0.729$ and $\alpha=2.31^\circ$ \cite{nparc}, and Witteveen et al.\ describe these explicitly as the wind-tunnel conditions corrected for external-flow computations \cite{witteveen2009}. These corrected values, listed in \autoref{tab:conditions}, are used in this report. The difference of $0.6^\circ$ is not a detail. At the lift-curve slope found here, 0.19 per degree, it corresponds to a change of about 0.12 in lift coefficient.
+
+\begin{table}[H]
+    \centering
+    \caption{Flow conditions of the validation case and of the design problem.}
+    \label{tab:conditions}
+    \begin{tabular}{l c c c}
+        \hline
+        \textbf{Quantity} & \textbf{Symbol} & \textbf{Validation (Case 6)} & \textbf{Design (ADODG Case 2)} \\
+        \hline
+        Free-stream Mach number & $M_\infty$ & 0.729 & 0.734 \\
+        Reynolds number & $Re$ & $6.5\times10^6$ & $6.5\times10^6$ \\
+        Angle of attack & $\alpha$ & $2.31^\circ$ (prescribed) & free \\
+        Lift coefficient & $\Cl$ & result & 0.824 (prescribed) \\
+        Free-stream temperature & $T_\infty$ & \SI{288.15}{K} & \SI{288.15}{K} \\
+        Boundary layer & -- & fully turbulent & fully turbulent \\
+        \hline
+    \end{tabular}
+\end{table}
+
+\section{Optimisation benchmark}
+\label{sec:benchmark}
+
+A benchmark serves two purposes in this project. It fixes the objective, the constraints and the flow condition independently of the author, so that the problem cannot be adapted to the result. It also provides solutions by other research groups for comparison. ADODG Case~2 was chosen because it uses the aerofoil for which the validation data of \autoref{sec:baseline-aerofoil} exist, and because it is two-dimensional and therefore affordable. \autoref{sec:case2} gives the mathematical definition and the reasoning behind each constraint. \autoref{sec:published} reviews the solutions found in the literature.
+
+\subsection{Definition of ADODG Case 2}
+\label{sec:case2}
+The benchmark asks for the lowest drag of the RAE~2822 in viscous transonic flow at a fixed lift coefficient. In mathematical form,
+\begin{equation}
+\begin{aligned}
+    \min_{\db}\quad & \Cd(\db)\\
+    \text{subject to}\quad & \Cl=0.824,\\
+    & \Cm\ge-0.092,\\
+    & A(\db)\ge A_0,
+\end{aligned}
+\label{eq:problem}
+\end{equation}
+at $M_\infty=0.734$ and $Re=6.5\times10^6$. The moment is taken about the quarter chord, and $A_0=0.0779\,c^2$ is the cross-sectional area of the baseline. The definition is identical in the five papers consulted \cite{amrit2017,yang2018,nagawkar,shitrit2021,he2019}. The original description on the ADODG website could not be accessed, so the definition used here rests on those papers.
+
+Each constraint represents a design consideration that the aerofoil problem itself does not contain. The lift is fixed because the wing has to carry the weight of the aircraft; without it, the drag could be lowered simply by unloading the aerofoil. The moment limit stands for the trim drag caused by a strongly rear-loaded section. The area constraint represents fuel volume and structural depth. It also blocks the trivial solution, since a thinner aerofoil has weaker shocks.
+
+\subsection{Published results}
+\label{sec:published}
+\autoref{tab:literature} summarises published solutions. The drag of the baseline alone differs by up to ten counts between the four complete studies, because they use different solvers and meshes. Yang et al.\ even report 241 counts, on a mesh of only $385\times65$ points. The reductions of the four studies are close together in three cases, between 83 and 86 counts, and reach 97 counts in the fourth. The reduction is therefore the more meaningful quantity for comparison. Three of the five studies used SU2. The most direct reference is the work of Nagawkar et al., whose result in the table was obtained with the same solver, the same turbulence model, adjoint gradients and the same type of optimiser as in this project.
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Published results for ADODG Case~2, all with the Spalart--Allmaras model. Drag in counts. The mesh size is given in cells, except for Nagawkar et al., who state the number of points. He et al.\ carried out the optimisation itself on \num{32768} cells and evaluated the drag on the mesh given here.}
+    \label{tab:literature}
+    \begin{tabular}{l l r r r r r}
+        \hline
+        \textbf{Study} & \textbf{Method} & \textbf{Mesh size} & \textbf{Variables} & \textbf{Baseline} & \textbf{Optimum} & \textbf{Reduction} \\
+        \hline
+        Amrit et al.\ \cite{amrit2017} & SU2, surrogate-based & \num{154556} & 8 & 203.8 & 119.5 & 84.3 \\
+        Nagawkar et al.\ \cite{nagawkar} & SU2, adjoint & \num{525096} & 24 & 200.6 & 117.1 & 83.4 \\
+        He et al.\ \cite{he2019} & ADflow, adjoint & \num{131072} & 40 & 194.4 & 108.9 & 85.5 \\
+        Shitrit \cite{shitrit2021} & SUmb, adjoint & \num{31360} & 40 & 197.0 & 100.2 & 96.8 \\
+        Yang et al.\ \cite{yang2018} & SU2, adjoint & \num{24576} & 5 to 40 & 241.2 & -- & about 38\,\% \\
+        \hline
+    \end{tabular}
+\end{table}
+
+\section{Requirement analysis}
+\label{sec:requirements}
+
+The requirements in \autoref{tab:requirements} follow from the benchmark and from the aim of obtaining a trustworthy result. The design requirements (DES) concern the aerofoil. The numerical (NUM) and validation (VAL) requirements concern the quality of the simulation. The result requirements (RES) and the reproducibility requirement (REP) concern what has to be demonstrated at the end. Except for REQ-DES-04, which follows from the chosen parameterisation, they were set before the computations started. The compliance matrix in \autoref{sec:compliance} returns to each of them.
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Requirements of the project.}
+    \label{tab:requirements}
+    \begin{tabularx}{\textwidth}{l X p{4.3cm}}
+        \hline
+        \textbf{ID} & \textbf{Requirement} & \textbf{Source} \\
+        \hline
+        \multicolumn{3}{l}{\textit{Design}} \\
+        REQ-DES-01 & The aerofoil shall produce $\Cl=0.824$ at $M_\infty=0.734$ and $Re=6.5\times10^6$. & ADODG Case 2 \\
+        REQ-DES-02 & The pitching moment coefficient about the quarter chord shall not be lower than $-0.092$ at the design condition. & ADODG Case 2 \\
+        REQ-DES-03 & The cross-sectional area shall not be smaller than that of the RAE~2822. & ADODG Case 2 \\
+        REQ-DES-04 & The chord, the leading edge and the closed trailing edge shall remain unchanged. & Parameterisation, \autoref{sec:ffd} \\
+        \hline
+        \multicolumn{3}{l}{\textit{Numerical quality}} \\
+        REQ-NUM-01 & The density residual shall fall by at least six orders of magnitude, with lift and drag steady to four significant figures. & Project plan \\
+        REQ-NUM-02 & The drag shall change by less than one count between the two finest meshes, and the grid convergence index shall be reported. & Project plan \\
+        REQ-NUM-03 & The first mesh node shall lie at $y^+<1$. & Turbulence model, \autoref{sec:rans} \\
+        REQ-NUM-04 & The adjoint gradients shall agree with finite differences to within a few per cent. & Project plan \\
+        \hline
+        \multicolumn{3}{l}{\textit{Validation}} \\
+        REQ-VAL-01 & The computed pressure distribution and shock position shall agree with AGARD Case~6, with deviations explained. & Project plan \\
+        \hline
+        \multicolumn{3}{l}{\textit{Result}} \\
+        REQ-RES-01 & The drag reduction shall be confirmed on the finest mesh. & Project plan \\
+        REQ-RES-02 & The result shall lie in the range of published results, or the difference shall be explained. & Project plan \\
+        REQ-RES-03 & The off-design behaviour shall be quantified and reported. & Project plan \\
+        REQ-REP-01 & All results shall be reproducible from the accompanying repository. & Project plan \\
+        \hline
+    \end{tabularx}
+\end{table}
+
+\section{Assumptions}
+\label{sec:assumptions}
+
+Every model simplifies the reality it describes, and a result can only be interpreted correctly if these simplifications are known. The assumptions of this project fall into three groups. The first concerns the flow (ASM-01 to ASM-04, ASM-08), the second the representation of the experiment and the geometry (ASM-05 to ASM-07, ASM-09), and the last the design problem itself (ASM-10). \autoref{tab:assumptions} lists them with their implication and an assessment of their validity. Where a later chapter provides evidence for or against an assumption, the table refers to it.
+
+{\small
+\begin{longtable}{@{}l>{\raggedright\arraybackslash}p{0.21\linewidth}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}p{0.33\linewidth}@{}}
+\caption{Assumptions of the analysis.}\label{tab:assumptions}\\
+\toprule
+\textbf{ID} & \textbf{Assumption} & \textbf{Implication} & \textbf{Validity} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{ID} & \textbf{Assumption} & \textbf{Implication} & \textbf{Validity} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+ASM-01 & The flow is two-dimensional. & Sweep, taper, induced drag and tip effects are not represented. & Matches the benchmark. The result is a section and not a wing. On a swept wing, the optimum section would differ. \\
+ASM-02 & The flow is steady. & Buffet and other unsteady shock motion cannot be predicted, only recognised by the absence of a steady solution. & Valid at the design point, where all solutions converge. Not valid for the baseline at $\Cl=0.824$ and $M_\infty\ge0.75$ (\autoref{ch:offdesign}). \\
+ASM-03 & The boundary layer is turbulent from the leading edge. & Laminar flow and transition are ignored, which overestimates friction drag close to the nose. & Consistent with all studies in \autoref{tab:literature}. Friction changes little between the designs, so the effect on the drag reduction is small. \\
+ASM-04 & The Spalart--Allmaras model represents the turbulence. & The shock position and any separation depend on this model. & Good for attached flow. Less certain at the foot of the shock. Assessed against experiment in \autoref{sec:val-experiment}. \\
+ASM-05 & The wall-corrected conditions of \autoref{tab:conditions} represent the experiment. & Remaining wall interference appears as a modelling error in the validation. & Generally accepted for this case \cite{nparc,witteveen2009}, but the correction is itself uncertain. \\
+ASM-06 & The far field, about 60 chords away, does not influence the solution. & The far-field boundary imposes undisturbed flow. & The error due to the circulation of the aerofoil decreases with distance and is the same for all designs. It was not quantified separately. \\
+ASM-07 & The aerofoil contour is a cubic spline through the tabulated points. & Small deviations between the points are possible. & The area of the splined aerofoil, 0.07787\,$c^2$, equals the value quoted in the literature \cite{yang2018}. \\
+ASM-08 & Air is an ideal gas with constant $\gamma=1.4$, and the wall is adiabatic. & Real-gas effects and heat transfer are neglected. & Accurate at these temperatures and Mach numbers. \\
+ASM-09 & The aerofoil is rigid. & The shape does not deform under load. & Standard for a section design study. \\
+ASM-10 & Only the cross-sectional area is constrained. & The local thickness may change, for example at the spar positions. & Follows the benchmark. For application in a wing, local thickness constraints are required (\autoref{sec:limitations}). \\
+\end{longtable}
+}
+
+\section{Project plan}
+\label{sec:plan}
+
+The work was divided into the six phases of \autoref{tab:phases}, each with a milestone that can be checked. The order is deliberate. Validation and gradient verification precede the optimisation, since an error in either would be amplified by the optimiser rather than averaged out.
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Phases of the project.}
+    \label{tab:phases}
+    \begin{tabularx}{\textwidth}{l l X l}
+        \hline
+        \textbf{Phase} & \textbf{Content} & \textbf{Milestone} & \textbf{Reported in} \\
+        \hline
+        1 & Set-up and theory & Flow solver and adjoint solver operational & \autoref{ch:theory}, \autoref{ch:method} \\
+        2 & Validated baseline & Pressure distribution compared with experiment; mesh study complete & \autoref{ch:validation} \\
+        3 & Optimisation set-up & Baseline evaluated at the design condition, all constraints reported & \autoref{ch:method}, \autoref{sec:opt-baseline} \\
+        4 & Gradient verification & Adjoint compared with finite differences for all variables & \autoref{sec:gradients} \\
+        5 & Optimisation and analysis & Converged design, checked on the fine mesh and off-design & \autoref{ch:optimisation}, \autoref{ch:offdesign} \\
+        6 & Reporting & Report and repository complete & This report \\
+        \hline
+    \end{tabularx}
+\end{table}
+
+The plan was changed in several places when the first results became available. \autoref{tab:deviations} records these decisions with their reasons.
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Main deviations from the original plan.}
+    \label{tab:deviations}
+    \begin{tabularx}{\textwidth}{p{4.2cm} p{4.9cm} X}
+        \hline
+        \textbf{Planned} & \textbf{Carried out} & \textbf{Reason} \\
+        \hline
+        Case~6 at the tunnel settings, $M_\infty=0.725$ and $\alpha=2.92^\circ$ & Corrected conditions, $M_\infty=0.729$ and $\alpha=2.31^\circ$ & A computation in free air at the tunnel settings overestimates the lift \\
+        Mesh from the SU2 tutorial & Purpose-built mesh generator & Exactly nested meshes are needed for a clean convergence study \\
+        Built-in FFD and mesh deformation of SU2 & Own FFD and finite-element mesh deformation & The point inversion of the built-in FFD did not converge; the own formulation is linear, so its derivative is exact \\
+        \raggedright SU2 script \texttt{shape\_\allowbreak optimization.py} & Own driver around SU2 and SciPy & Control over the fixed-lift gradient, restarts and convergence checks \\
+        Three adjoint solutions per design & Two adjoint solutions at fixed lift, from stage~2 onwards & Lower cost, and robust against the instability of \autoref{sec:instability} \\
+        Optimisation on one mesh & Coarse mesh first, then medium mesh & An iteration on the coarse mesh is about ten times cheaper \\
+        \hline
+    \end{tabularx}
+\end{table}

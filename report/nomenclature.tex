@@ -1,0 +1,79 @@
+% Four-column nomenclature, same layout as WP4 and WP5. [--] denotes a dimensionless quantity.
+\newgeometry{left=15mm,right=15mm,top=15mm,bottom=15mm}
+\section*{\raggedleft\Huge Nomenclature}
+\addcontentsline{toc}{section}{Nomenclature}
+\label{nomenclature}
+\markright{Nomenclature}
+
+\begingroup
+\fontsize{10}{11}\selectfont
+\setlength{\tabcolsep}{3pt}
+\setlength{\arrayrulewidth}{0.3pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{longtable}{
+    >{\raggedright\arraybackslash}m{24mm}
+    >{\raggedright\arraybackslash}m{\dimexpr(\textwidth-48mm-8\tabcolsep)/2\relax}
+    >{\raggedright\arraybackslash}m{24mm}
+    >{\raggedright\arraybackslash}m{\dimexpr(\textwidth-48mm-8\tabcolsep)/2\relax}
+}
+\textbf{Symbol} & \textbf{Description} & \textbf{Symbol} & \textbf{Description}\\\hline
+\endhead
+$A,\ A_0$ & Cross-sectional area of the aerofoil and of the baseline, divided by $c^2$. [--]
+& $c$ & Chord length. [m]; in \autoref{sec:fixedlift}, the ratio $\dd J/\dd\Cl$ along the incidence axis. [--]\\\hline
+$\Cd,\ \Cl$ & Drag and lift coefficient. One drag count is $10^{-4}$. [--]
+& $\Cm$ & Pitching moment coefficient about the quarter chord, positive nose-up. [--]\\\hline
+$\Cp,\ \Cp^*$ & Pressure coefficient and its value at local Mach number 1. [--]
+& $C_f$ & Skin-friction coefficient. [--]\\\hline
+$d$ & Distance to the nearest wall in the turbulence model. [m]
+& $\db,\ d_k$ & Vector of design variables and variable $k$: vertical FFD control-point displacement divided by $c$. [--]\\\hline
+$\mathcal A$ & Prescribed cell area in the mesh generation. [m$^2$]
+& $C_n$ & Normal-force coefficient. [--]\\\hline
+$E,\ H$ & Total energy and total enthalpy per unit mass. [J/kg]
+& $h$ & Finite-difference step, or representative cell size. [--]\\\hline
+$J$ & Objective or output function. [--]
+& $\mathcal{L}$ & Lagrangian. [--]\\\hline
+$M,\ M_\infty$ & Local and free-stream Mach number. [--]
+& $p$ & Static pressure [Pa], or observed order of accuracy [--]\\\hline
+$\mathbf G$ & Fixed-point mapping of the flow solver.
+& $q_j$ & Heat flux. [W/m$^2$]\\\hline
+$r$ & Mesh refinement ratio. [--]
+& $\R$ & Vector of discrete flow residuals.\\\hline
+$Re$ & Reynolds number based on the chord. [--]
+& $\ub$ & Vector of discrete flow and turbulence variables; as $u_i$, a velocity component. [m/s]\\\hline
+$s,\ t$ & Normalised coordinates of the FFD box. [--]
+& $T$ & Temperature. [K]\\\hline
+$x,\ y$ & Chordwise and normal coordinate. [m]
+& $\X,\ \X_0$ & Mesh node coordinates, deformed and undeformed. [m]\\\hline
+$y^+$ & Wall distance in viscous units. [--]
+& $y_1$ & Height of the first mesh node off the wall. [m]\\\hline
+$\alpha$ & Angle of attack. [$^\circ$]
+& $\gamma$ & Ratio of specific heats. [--]\\\hline
+$\lamb,\ \bar{\lamb}$ & Vector of adjoint variables, and its fixed-point form.
+& $\mu,\ \mu_t$ & Dynamic and eddy viscosity. [Pa\,s]\\\hline
+$\mu_m,\ \mu_A$ & Lagrange multipliers of the moment and area constraints. [--]
+& $\tilde\nu$ & Working variable of the Spalart--Allmaras model. [m$^2$/s]\\\hline
+$\rho$ & Density. [kg/m$^3$]
+& $\tau_{ij}$ & Viscous stress tensor. [Pa]\\\hline
+$\boldsymbol\Phi_k$ & Mesh mode: displacement of all nodes per unit $d_k$. [m]
+& $\Omega$ & Magnitude of the vorticity. [1/s]\\\hline
+\end{longtable}
+
+\begin{longtable}{
+    >{\raggedright\arraybackslash}m{24mm}
+    >{\raggedright\arraybackslash}m{\dimexpr(\textwidth-48mm-8\tabcolsep)/2\relax}
+    >{\raggedright\arraybackslash}m{24mm}
+    >{\raggedright\arraybackslash}m{\dimexpr(\textwidth-48mm-8\tabcolsep)/2\relax}
+}
+\textbf{Abbreviation} & \textbf{Meaning} & \textbf{Abbreviation} & \textbf{Meaning}\\\hline
+\endhead
+\textbf{ADODG} & Aerodynamic Design Optimization Discussion Group (AIAA). & \textbf{AGARD} & Advisory Group for Aerospace Research and Development.\\\hline
+\textbf{ASM} & Assumption identifier. & \textbf{CFD} & Computational fluid dynamics.\\\hline
+\textbf{CFL} & Courant--Friedrichs--Lewy number, the scaled pseudo-time step. & \textbf{FFD} & Free-form deformation.\\\hline
+\textbf{FGMRES} & Flexible generalised minimal residual method. & \textbf{GCI} & Grid convergence index.\\\hline
+\textbf{ILU} & Incomplete lower--upper factorisation. & \textbf{JST} & Jameson--Schmidt--Turkel scheme.\\\hline
+\textbf{KKT} & Karush--Kuhn--Tucker optimality conditions. & \textbf{L1, L2, L3} & Coarse, medium and fine mesh.\\\hline
+\textbf{RANS} & Reynolds-averaged Navier--Stokes. & \textbf{REQ} & Requirement identifier.\\\hline
+\textbf{SA} & Spalart--Allmaras turbulence model. & \textbf{SLSQP} & Sequential Least Squares Programming.\\\hline
+\end{longtable}
+\endgroup
+\restoregeometry

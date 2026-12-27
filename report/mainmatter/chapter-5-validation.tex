@@ -1,0 +1,189 @@
+\chapter{Verification and Validation}
+\label{ch:validation}
+
+Before the model is used for design, three questions have to be answered. Are the equations solved accurately enough? Do they describe the real flow? And are the gradients correct? The first is addressed by the iterative convergence in \autoref{sec:iterative} and the mesh convergence in \autoref{sec:gci}, the second by the comparison with experiment in \autoref{sec:val-experiment}, and the third by the gradient verification in \autoref{sec:gradients}. All flow computations in the first three sections are for AGARD Case~6 at the corrected conditions of \autoref{tab:conditions}.
+
+\section{Iterative convergence}
+\label{sec:iterative}
+
+\autoref{fig:residuals} shows the convergence of the three solutions. On L1 and L2 the density residual falls to $10^{-11}$, and the residual of the turbulence variable follows. The curves show the typical pattern of a transonic computation: an irregular first phase, in which the shock forms and moves to its position, followed by steady exponential convergence once it has settled.
+
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[width=\textwidth]{figures/residuals.pdf}
+    \caption{Convergence of the Case~6 solutions. The solutions on L2 and L3 start from the interpolated result of the next coarser mesh.}
+    \label{fig:residuals}
+\end{figure}
+
+On L3 the convergence is considerably slower, because the turbulence equation only tolerates a CFL number of 100. The computation was stopped at a density residual of $10^{-8}$. This is four orders below the value at the start of this computation, which began from the interpolated L2 solution, and more than six orders below the initial residual of a computation started from the free stream. During the last 500 iterations the drag changed by less than 0.02 counts and the lift coefficient by less than $5\times10^{-5}$, which is far below the discretisation error quantified in the next section.
+
+\section{Mesh convergence}
+\label{sec:gci}
+
+A converged iteration solves the discrete equations, but these are only an approximation of the differential equations. The difference is the discretisation error. It cannot be observed on a single mesh, because the solution there looks equally smooth and converged whether the error is small or large. Comparing solutions on systematically refined meshes makes it visible and allows an estimate of the result on an infinitely fine mesh. \autoref{sec:gci-method} explains the procedure with a worked example, and \autoref{sec:gci-results} applies it to the validation case and to the baseline at the design condition.
+
+\subsection{Method}
+\label{sec:gci-method}
+The discretisation error is estimated with the grid convergence index (GCI) according to Celik et al.\ \cite{celik2008}. It rests on Richardson extrapolation. If the error of a quantity $\phi$ decreases as $h^p$ with the cell size $h$, three solutions on meshes with a constant refinement ratio $r$ determine the observed order $p$ and the value at zero cell size:
+\begin{equation}
+    p=\frac{1}{\ln r}\ln\left|\frac{\phi_{\mathrm{L1}}-\phi_{\mathrm{L2}}}{\phi_{\mathrm{L2}}-\phi_{\mathrm{L3}}}\right|,
+    \qquad
+    \phi_{\text{ext}}=\phi_{\mathrm{L3}}+\frac{\phi_{\mathrm{L3}}-\phi_{\mathrm{L2}}}{r^p-1}.
+    \label{eq:richardson}
+\end{equation}
+The GCI expresses the estimated error of the finest solution as a percentage, with a safety factor of 1.25:
+\begin{equation}
+    \mathrm{GCI}=\frac{1.25}{r^p-1}\left|\frac{\phi_{\mathrm{L3}}-\phi_{\mathrm{L2}}}{\phi_{\mathrm{L3}}}\right|\times100\,\% .
+    \label{eq:gci}
+\end{equation}
+
+As an example, the drag in Case~6 decreases by 8.9 counts from L1 to L2 and by 3.5 counts from L2 to L3. Halving the cell size reduces the change by a factor of about 2.5, and with $r=2$ this corresponds to an order of $p=\ln2.5/\ln2\approx1.3$. If the trend continues, the remaining changes on ever finer meshes form a geometric series with the sum $3.5/(2^{1.33}-1)=2.3$ counts. The value at zero cell size is therefore about 124.6 counts. With the safety factor of 1.25, the estimated uncertainty on L3 becomes 2.9 counts, or 2.3\,\%.
+
+\subsection{Results}
+\label{sec:gci-results}
+\autoref{tab:gci} and \autoref{fig:gci} show the results for Case~6 and for the drag of the baseline at the design condition. All quantities converge monotonically. The observed orders lie between 1.3 and 1.8, below the formal order of two of the convective scheme. This is expected. Shock capturing is locally first-order accurate because the second-order dissipation is active there, and the turbulence convection is first-order by choice.
+
+\begin{table}[H]
+    \centering
+    \caption{Mesh convergence. Drag in counts.}
+    \label{tab:gci}
+    \begin{tabular}{l r r r c r r}
+        \hline
+        \textbf{Quantity} & \textbf{L1} & \textbf{L2} & \textbf{L3} & $\mathbf p$ & \textbf{Extrapolated} & \textbf{GCI (L3)} \\
+        \hline
+        Case 6, $\Cd$ & 139.4 & 130.5 & 126.9 & 1.33 & 124.6 & 2.3\,\% \\
+        Case 6, $\Cl$ & 0.7026 & 0.7234 & 0.7292 & 1.84 & 0.7314 & 0.4\,\% \\
+        Case 6, $\Cm$ & $-0.0873$ & $-0.0902$ & $-0.0911$ & 1.71 & $-0.0915$ & 0.5\,\% \\
+        Design condition, RAE~2822, $\Cd$ & 228.6 & 203.4 & 195.5 & 1.68 & 191.9 & 2.3\,\% \\
+        \hline
+    \end{tabular}
+\end{table}
+
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[width=0.9\textwidth]{figures/grid-convergence.pdf}
+    \caption{Drag against cell size, with the fitted error model of \autoref{eq:richardson}.}
+    \label{fig:gci}
+\end{figure}
+
+The drag still changes by 3.5 counts between L2 and L3 in Case~6. The target of one count (REQ-NUM-02) is therefore not met, and absolute drag values in this report carry a discretisation uncertainty of a few counts. Splitting the drag into its parts shows where this error comes from. The pressure drag is 67.7 counts on L2 and 67.4 counts on L3, a difference of only 0.3 counts. The friction drag falls from 62.8 to 59.6 counts and accounts for almost the entire change. In this case, the remaining error lies in the resolution of the boundary layer and not in the shock. An error of this kind affects similar aerofoils in a similar way and largely cancels when two shapes are compared on the same mesh. \autoref{sec:finecheck} confirms this for the final design.
+
+\section{Comparison with experiment}
+\label{sec:val-experiment}
+
+The previous sections establish that the equations are solved with a known numerical error. Whether these equations describe the real flow is a separate question, which only measurements can answer. The surface pressure is the most informative quantity for this purpose. It shows the position and strength of the shock directly, whereas a force coefficient can agree by chance if several errors cancel. The section therefore begins with the origin of the data in \autoref{sec:exp-data}, continues with the pressure distribution in \autoref{sec:exp-cp}, and considers the integrated forces last, in \autoref{sec:exp-forces}.
+
+\subsection{Experimental data}
+\label{sec:exp-data}
+The measured pressures were taken from the data file that the NASA/NPARC validation archive provides for Case~6 \cite{nparc}. The archive itself could not be reached from the computing environment, so two independently hosted copies of the file were used, which are identical. As a further check, the measured pressure was integrated around the contour. This gives a normal-force coefficient of 0.7436, in agreement with the value of 0.743 quoted for the experiment by Da Ronch et al.\ \cite{daronch2020}. The data set is therefore complete and correctly interpreted.
+
+\subsection{Pressure distribution}
+\label{sec:exp-cp}
+\autoref{fig:cp6} compares the computed and measured pressure distributions. The agreement is good over most of the aerofoil. On the lower surface, the curves for all three meshes coincide with the measurements to within the size of the symbols, with a root-mean-square difference of 0.018 on L3. On the upper surface, outside the region of the shock, the difference is 0.027. The level of the supersonic plateau, its slight slope, and the pressure recovery towards the trailing edge are all reproduced.
+
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[width=\textwidth]{figures/cp-case6.pdf}
+    \caption{Surface pressure for AGARD Case~6, $M_\infty=0.729$, $\alpha=2.31^\circ$, $Re=6.5\times10^6$. Right: detail of the shock region.}
+    \label{fig:cp6}
+\end{figure}
+
+Two deviations are visible. First, the computed shock lies too far upstream. Measured at the point where $-\Cp$ falls through 0.85, it is located at $x/c=0.538$ on L3, compared with 0.557 in the experiment. The meshes differ by only 0.002 between L2 and L3, so the difference is not caused by the discretisation. Two explanations remain. The lift at the prescribed incidence is about 2\,\% too low, which points to an imperfect wall correction, and a lower lift goes together with a weaker shock further upstream. In addition, the Spalart--Allmaras model controls the thickness of the boundary layer behind the shock, which acts back on the shock position. The present data cannot separate the two effects.
+
+Second, the suction peak close to $x/c=0.05$ is slightly underestimated. This too is consistent with a lift that is slightly too low, since the nose reacts most strongly to a change in incidence.
+
+\subsection{Force coefficients}
+\label{sec:exp-forces}
+\autoref{tab:case6} compares the force coefficients with an independent computation and with the experiment. The NASA result was obtained with the WIND code and the same turbulence model on a mesh of $369\times65$ points. Its force listing does not name the turbulence model, but its pressure force is equal to the integral of the pressure distribution that the archive labels as Spalart--Allmaras.
+
+\begin{table}[H]
+    \centering
+    \caption{Force coefficients for AGARD Case~6. Drag in counts. $^*$Normal-force coefficient $C_n$, which differs from $\Cl$ by less than 0.001 here.}
+    \label{tab:case6}
+    \begin{tabular}{l c c c c}
+        \hline
+        \textbf{Source} & $\boldsymbol\alpha$ & $\mathbf{C_l}$ & $\mathbf{C_d}$ & $\mathbf{C_m}$ \\
+        \hline
+        SU2, L1 & $2.31^\circ$ & 0.7026 & 139.4 & $-0.0873$ \\
+        SU2, L2 & $2.31^\circ$ & 0.7234 & 130.5 & $-0.0902$ \\
+        SU2, L3 & $2.31^\circ$ & 0.7292 & 126.9 & $-0.0911$ \\
+        SU2, L2, lift matched to the experiment & $2.42^\circ$ & 0.7440 & 137.8 & $-0.0904$ \\
+        \hline
+        NASA, WIND \cite{nparc} & $2.31^\circ$ & 0.7310 & 121.2 & $-0.0901$ \\
+        Experiment \cite{cook1979,daronch2020} & $2.92^\circ$ (tunnel) & 0.743$^*$ & 127 & $-0.095$ \\
+        \hline
+    \end{tabular}
+\end{table}
+
+The fine-mesh solution agrees with the NASA computation to within 0.3\,\% in lift and about 1\,\% in moment. The drag is about 6 counts higher. A difference of this size between two codes on different meshes is not unusual. The drag on L3 coincides with the measured value of 127 counts, but this agreement is partly fortuitous, because the computed lift is lower. When the lift is matched to the experiment, the drag on L2 rises to 137.8 counts, about 11 counts above the measurement. An overestimate of this kind is typical of the turbulence model. For the same case, Da Ronch et al.\ report 142 and 150 counts on two meshes with another solver and the standard Spalart--Allmaras model \cite{daronch2020}. The error is dominated by the model, and it is the largest single uncertainty in the absolute drag values of this report.
+
+\section{Verification of the gradients}
+\label{sec:gradients}
+
+An optimiser follows the gradient without questioning it. A wrong gradient does not necessarily cause a visible failure. The optimisation may simply stop too early or converge to a poor design. The gradients were therefore verified against an independent method before the first optimisation run. \autoref{sec:grad-procedure} describes the comparison and its limits, and \autoref{sec:grad-baseline} presents the result for all 16 variables. \autoref{sec:adjoint-field} examines the adjoint field itself. \autoref{sec:gradients-optimum} repeats the check where the gradient is small, and \autoref{sec:grad-value} summarises the errors that were found in this way.
+
+\subsection{Procedure}
+\label{sec:grad-procedure}
+The adjoint gradients are compared with central finite differences,
+\begin{equation}
+    \td{\Cd}{d_k}\approx\frac{\Cd(\db+h\mathbf e_k)-\Cd(\db-h\mathbf e_k)}{2h},
+    \label{eq:fd}
+\end{equation}
+where each of the two values comes from a complete, deeply converged flow solution at $\Cl=0.824$. The comparison tests the entire chain at once: FFD, mesh deformation, flow solver, adjoint solver, and the elimination of the incidence. An error in any of these would show up.
+
+A finite difference has an error of its own. If the step $h$ is too large, the curvature of the function distorts the result (truncation error, proportional to $h^2$). If it is too small, the difference of two nearly equal numbers is dominated by the convergence tolerance. Three step sizes were therefore used for three of the variables, and the middle one, $h=5\times10^{-4}$, for all 16.
+
+\subsection{Results for the baseline}
+\label{sec:grad-baseline}
+\autoref{fig:gradients} shows the comparison for the RAE~2822 on L1, and \autoref{app:data} contains the complete table. The largest difference is 0.7\,\% for drag as well as for moment, with a median of 0.1\,\% for drag. In the convergence test, the difference shrinks with the step for $k=10$ and $k=13$, which identifies it as truncation error of the finite difference. For $k=2$ it remains at 0.2\,\%, the level at which the convergence tolerances of the solvers limit the comparison.
+
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[width=\textwidth]{figures/gradients.pdf}
+    \caption{Adjoint gradients at fixed lift compared with central finite differences for the baseline on L1 (left, centre), and dependence of the difference on the step size (right).}
+    \label{fig:gradients}
+\end{figure}
+
+The gradients also have a clear physical meaning. By far the largest values of $\dd\Cd/\dd d_k$ belong to $d_8$ to $d_{10}$, the control points above the front part of the upper surface, and they are positive: lowering the forward upper surface reduces the drag. The values for $d_{12}$ to $d_{15}$ are negative, so raising the rear part reduces it as well. The gradient thus already describes the main feature of the final design, an upper surface that is flatter in front and fuller behind. For the moment, the control points near the trailing edge ($d_7$ and $d_{15}$) dominate, because they control the rear loading.
+
+\subsection{Interpretation of the adjoint solution}
+\label{sec:adjoint-field}
+The adjoint variables are not only an intermediate step. They show where the flow is most influential for the quantity of interest. \autoref{fig:adjoint} shows the first component of $\bar{\lamb}$, which belongs to the density. It indicates how strongly the combined output reacts to a disturbance of the density at each point. As explained in \autoref{sec:discrete-adjoint}, this variable contains a factor from the implicit scheme that depends on the local cell size. The figure should therefore be read for the location and shape of the sensitive regions and not for exact magnitudes.
+
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[width=\textwidth]{figures/adjoint-field.pdf}
+    \caption{Density component of the adjoint solution for drag (left) and pitching moment (right), both at fixed lift, for the RAE~2822 at the design condition on L1. The values are normalised, and the black line is the sonic line.}
+    \label{fig:adjoint}
+\end{figure}
+
+Three features can be recognised in the drag field. The first is a narrow band that reaches the nose from upstream. It contains the stagnation streamline. A disturbance here is divided between the upper and the lower side, and a small displacement changes the flow around the entire nose. The second is the supersonic region, in which the field is organised in inclined bands that end at the foot of the shock. They follow the characteristic directions, along which disturbances travel in supersonic flow. The foot of the shock is therefore influenced by particular points further upstream, and the bands show which ones. The third is the boundary layer on the upper surface, whose state ahead of the shock determines how it reacts to the pressure rise.
+
+Downstream of the shock and below the aerofoil, the values are small. Changes there have little effect on the drag. This agrees with the gradient, whose largest components belong to the control points above the front half of the upper surface. The direction of information is reversed compared with the flow itself. The flow carries disturbances downstream, whereas the adjoint field spreads the sensitivity upstream from the place where the drag is created.
+
+\subsection{Check near the optimum}
+\label{sec:gradients-optimum}
+Close to an optimum the drag gradient becomes small, and errors that are negligible at the baseline become visible in relative terms. Three variables were therefore checked again on L2 for the fifth design of the second optimisation stage. The results are given in \autoref{tab:gradopt}.
+
+\begin{table}[H]
+    \centering
+    \caption{Gradient check close to the optimum, mesh L2, with $h=3\times10^{-4}$ unless stated otherwise.}
+    \label{tab:gradopt}
+    \begin{tabular}{l r r r r}
+        \hline
+         & \multicolumn{2}{c}{$\mathbf{\dd C_d/\dd d_k}$} & \multicolumn{2}{c}{$\mathbf{\dd C_m/\dd d_k}$} \\
+        \textbf{Variable} & \textbf{Adjoint} & \textbf{Finite diff.} & \textbf{Adjoint} & \textbf{Finite diff.} \\
+        \hline
+        $d_3$ & $-0.0096$ & $-0.0100$ & $-0.205$ & $-0.209$ \\
+        $d_9$ & $-0.0043$ & $-0.0087$ & $-0.439$ & $-0.476$ \\
+        $d_9$, $h=1\times10^{-4}$ & $-0.0043$ & $-0.0052$ & $-0.439$ & $-0.454$ \\
+        $d_{13}$ & $0.0016$ & $0.0034$ & $-0.578$ & $-0.563$ \\
+        \hline
+    \end{tabular}
+\end{table}
+
+The moment gradients agree to within 2 to 8\,\%. For the drag, two of the three variables differ by a factor of two at the larger step, although the absolute differences are below 0.005, about 1\,\% of the largest component at the baseline. The test with a smaller step for $d_9$ moves the finite difference towards the adjoint value. Tightening the convergence of the adjoint solution by a further 1.5 orders changes its result only from $-0.0043$ to $-0.0038$. The one-sided differences for $d_9$ even have opposite signs, $+0.0006$ and $-0.0111$. The drag is therefore strongly curved near the optimum, and the truncation error of the finite difference is the main cause of the discrepancy. A remaining difference of about 0.001 cannot be explained by this. It is irrelevant for the direction in which the optimiser moves, but it limits the precision with which the final optimum can be located.
+
+\subsection{Value of the verification}
+\label{sec:grad-value}
+The comparison with finite differences revealed two errors that would otherwise have gone unnoticed. The first is the missing term in the incidence sensitivity described in \autoref{sec:missing-term}. The second concerned the adjoint solutions for lift and moment, which were close to zero because the linear solver had stalled. The initial explanation, an absolute tolerance in the linear solver that is triggered by small right-hand sides, was plausible but wrong: scaling the objective by a factor of $10^6$ changed nothing. Only the printed residual of the linear solver showed the actual cause. Neither error produced a warning, and with either of them the optimiser would have moved in a wrong direction.

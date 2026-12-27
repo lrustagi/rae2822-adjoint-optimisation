@@ -1,0 +1,125 @@
+\chapter{Off-Design Performance}
+\label{ch:offdesign}
+
+The optimiser was asked to reduce the drag at one Mach number and one lift coefficient, and it was given no information about any other condition. An aircraft, however, never flies at exactly one condition. The Mach number and the weight, and with it the lift coefficient, change continuously during cruise. This chapter examines what happens away from the design point. \autoref{sec:machsweep} presents a sweep in Mach number, \autoref{sec:mechanism} explains the behaviour at lower Mach numbers, and \autoref{sec:liftsweep} considers a variation of the lift coefficient. \autoref{sec:multipoint} describes a first attempt to include several conditions in the optimisation.
+
+\section{Variation of the Mach number}
+\label{sec:machsweep}
+
+The Mach number is the condition to which a transonic aerofoil reacts most strongly, because it determines both the size of the supersonic region and the strength of the shock. It is therefore examined first and in the greatest detail. The question is not only whether the optimised aerofoil remains better than the RAE~2822, but over which range. \autoref{sec:mach-procedure} describes how the computations were carried out and which results were accepted. \autoref{sec:mach-results} presents the drag of the baseline, the single-point design and the three-point design, the last of which is introduced in \autoref{sec:multipoint}.
+
+\subsection{Procedure}
+\label{sec:mach-procedure}
+The drag was computed on L2 at $\Cl=0.824$ and $Re=6.5\times10^6$ for eight Mach numbers between 0.70 and 0.76. The sweep starts at the design point and moves outwards in both directions, and every computation starts from the converged solution of its neighbour. Results were accepted only if the density residual had fallen below $10^{-6.5}$. This excludes the baseline at Mach 0.75 and all aerofoils at Mach 0.76. For these cases, no steady solution with the required lift was found. A real flow at such conditions might be unsteady (buffet), but a steady solver cannot decide whether this is so.
+
+\subsection{Results}
+\label{sec:mach-results}
+\autoref{fig:machsweep} and \autoref{tab:sweep} show the results. The baseline has a typical drag rise. The drag increases at first slowly and then ever more steeply. With the common definition of the drag-divergence Mach number, $\dd\Cd/\dd M_\infty=0.1$, interpolation between the computed points places it at about 0.707 for the RAE~2822 and at about 0.735 for the optimised aerofoil. These values refer to $\Cl=0.824$, a high lift coefficient for this section.
+
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[width=\textwidth]{figures/mach-sweep.pdf}
+    \caption{Drag (left) and pitching moment (right) against Mach number at $\Cl=0.824$ on L2. Only converged solutions are shown. The dotted line marks the design Mach number.}
+    \label{fig:machsweep}
+\end{figure}
+
+\begin{table}[H]
+    \centering
+    \caption{Drag in counts at $\Cl=0.824$ on L2. A dash marks conditions without a converged steady solution.}
+    \label{tab:sweep}
+    \begin{tabular}{c c c c}
+        \hline
+        $\mathbf{M_\infty}$ & \textbf{RAE 2822} & \textbf{Single-point design} & \textbf{Three-point design} \\
+        \hline
+        \tablerows{tables/sweep}
+        \hline
+    \end{tabular}
+\end{table}
+
+The drag of the single-point design has a sharp minimum exactly at the design Mach number. A deviation of only $\pm0.006$ costs 12 to 13 counts, about 11\,\% of the drag. This behaviour, often called a drag bucket, is a known consequence of single-point optimisation. Three regions can be distinguished:
+\begin{itemize}
+    \item \textbf{Above the design point} the drag rises steeply, but the advantage over the baseline is maintained or even grows. At Mach 0.74 it amounts to 106 counts.
+    \item \textbf{Slightly below the design point} the drag increases although the Mach number falls. The advantage shrinks because the drag of the baseline falls at the same time.
+    \item \textbf{Below about Mach 0.713} the optimised aerofoil is worse than the original. At Mach 0.70 it has 143.4 counts against 125.4, a penalty of 18 counts.
+\end{itemize}
+
+The last point is the most important limitation of the design. An aerofoil that is 42\,\% better at one condition and 14\,\% worse at a condition only 0.034 lower in Mach number is not suitable for an aircraft without further work.
+
+\section{Origin of the drag at lower Mach numbers}
+\label{sec:mechanism}
+
+It may appear paradoxical that a lower Mach number leads to a stronger shock. \autoref{fig:offcontours} and \autoref{fig:offcp} show the reason. At Mach 0.70, the flow around the nose of the optimised aerofoil still accelerates to a local Mach number of about 1.4, since the nose was shaped for a strong suction peak. At the design condition the supersonic pocket extends over 60\,\% of the chord, and the flow has a long distance over which it can slow down gradually. At the lower free-stream Mach number the pocket is smaller and closes much earlier. The deceleration that is spread over half a chord at the design point is compressed into a normal shock at 24\,\% of the chord, with a local Mach number of 1.32 ahead of it. The shock on the baseline at the same condition lies at 38\,\% of the chord, with a Mach number of 1.23.
+
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[width=\textwidth]{figures/offdesign-contours.pdf}
+    \caption{Local Mach number around the single-point design at three free-stream Mach numbers, with $\Cl=0.824$ on L2. The white line marks Mach~1.}
+    \label{fig:offcontours}
+\end{figure}
+
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[width=\textwidth]{figures/offdesign-cp.pdf}
+    \caption{Upper-surface pressure of the single-point design (left) and of the three-point design (right) at different Mach numbers.}
+    \label{fig:offcp}
+\end{figure}
+
+Behind this shock, the flow accelerates again. The thicker rear part of the aerofoil produces a second supersonic region between 42\,\% and 60\,\% of the chord. The pressure drag at Mach 0.70 is 80.7 counts, compared with 62.3 counts for the baseline, and accounts for the entire difference.
+
+As the Mach number increases, the first shock moves downstream and becomes weaker: to 35\,\% of the chord at Mach 0.72 and 42\,\% at Mach 0.728. At the same time the second region moves closer. At the design Mach number the two merge and the shock between them disappears. The low drag thus depends on a balance that exists at only one condition. This agrees with the theoretical result of Morawetz that a smooth transonic flow past a profile generally does not persist when the profile is changed slightly \cite{morawetz1956}: shock-free designs are isolated, and small deviations bring the shock back. It also explains why the intermediate design in \autoref{sec:instability}, for which the two regions were just about to merge, was so sensitive.
+
+\section{Variation of the lift coefficient}
+\label{sec:liftsweep}
+
+Besides the Mach number, the lift coefficient changes in every flight, because the aircraft becomes lighter as it burns fuel. The lift coefficient was fixed during the optimisation, so nothing guarantees a good behaviour at other values. The sweep has a second purpose as well. The instability of \autoref{sec:instability} was explained by the shape of the lift curve, and it has to be checked whether the final design is free of it. \autoref{sec:lift-procedure} defines the range of the sweep. \autoref{sec:lift-drag} discusses the effect on the drag and \autoref{sec:lift-stability} the shape of the lift curve.
+
+\subsection{Procedure}
+\label{sec:lift-procedure}
+The procedure is the same as for the Mach number. At the design Mach number of 0.734, eight values between 0.79 and 0.846 were prescribed on L2. The range is narrow, but it covers the change in lift coefficient of a wing that burns about 7\,\% of the aircraft weight in fuel at constant speed and altitude. The lift curves and drag polars are shown in \autoref{fig:liftcurves}, and the values are listed in \autoref{tab:liftsweep}.
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Drag (counts) and angle of attack at $M_\infty=0.734$ for prescribed lift coefficients on L2.}
+    \label{tab:liftsweep}
+    \begin{tabular}{c c c c c c}
+        \hline
+         & \multicolumn{2}{c}{\textbf{RAE 2822}} & \multicolumn{2}{c}{\textbf{Single-point design}} & \\
+        $\mathbf{C_l}$ & $\mathbf{C_d}$ & $\boldsymbol\alpha$ & $\mathbf{C_d}$ & $\boldsymbol\alpha$ & \textbf{Reduction} \\
+        \hline
+        \tablerows{tables/lift-sweep}
+        \hline
+    \end{tabular}
+\end{table}
+
+\subsection{Drag}
+\label{sec:lift-drag}
+The drag of the baseline rises steadily with the lift, by 45 counts over the range considered. This is the expected behaviour: more lift means a faster flow over the upper surface and a stronger shock. The optimised aerofoil behaves differently. Among the computed points, its drag is lowest exactly at the design lift, and it rises on \emph{both} sides. Reducing the lift coefficient from 0.824 to 0.79 costs 16 counts, although the aerofoil then has less work to do.
+
+The cause is the same as for the Mach number. At a lower lift coefficient, the incidence and the suction level fall, and the supersonic pocket becomes smaller. At $\Cl=0.80$ and below, it separates into two regions, with a short return to subsonic flow at about 45\,\% of the chord. The rear region then ends in a shock at about 64\,\% of the chord, with a Mach number of 1.19 ahead of it. The advantage over the baseline nevertheless remains considerable. It lies between 43 counts at the lower and 99 counts at the upper end of the range. With respect to lift, the design is thus less fragile than with respect to Mach number.
+
+\subsection{Stability}
+\label{sec:lift-stability}
+The lift curve reveals a second and less obvious problem. Between $\Cl=0.810$ and 0.818, the incidence decreases from $2.703^\circ$ to $2.695^\circ$ while the lift increases. As explained in \autoref{sec:instability}, such states are unstable at a fixed incidence. If the incidence is reduced slowly from the design value, the lift therefore cannot follow the curve through this region. It is expected to jump to the lower branch, and when the incidence is increased again, it returns at a slightly different angle. Close to $\alpha=2.70^\circ$ there is more than one steady flow for the same condition.
+
+The interval is small, about $0.01^\circ$ in incidence and about 0.01 in lift coefficient. On a real wing, three-dimensional effects would probably smooth it further. It lies, however, only 0.006 below the design lift, and such a jump could excite structural vibrations. The optimiser cannot recognise this, because it only sees the flow at $\Cl=0.824$. A lift-curve slope or a second lift coefficient in the objective would be needed to avoid it. This result was obtained on one mesh and with one turbulence model. The exact position of the interval should therefore not be overinterpreted, but the behaviour resembles published results for an aerofoil with a small curvature of the upper surface \cite{kuzmin2012}.
+
+\section{Three-point optimisation}
+\label{sec:multipoint}
+
+The previous sections show that the weakness of the single-point design is a consequence of the problem statement and not of the method. If only one condition is specified, the optimiser has no reason to consider the others. This section tests whether the narrow low-drag range can be widened by changing the objective, with otherwise unchanged tools. \autoref{sec:mp-formulation} defines the modified problem, and \autoref{sec:mp-results} compares the resulting design with the single-point design. The purpose is to demonstrate the effect. The computation was deliberately kept short and does not claim to deliver a final aerofoil.
+
+\subsection{Formulation}
+\label{sec:mp-formulation}
+A natural remedy is to include several conditions in the objective. In a demonstration, the mean drag at three Mach numbers was minimised at the same lift coefficient:
+\begin{equation}
+    \min_{\db}\ \frac13\sum_{m=1}^{3}\Cd(\db,M_m),\qquad M_m\in\{0.724,\,0.734,\,0.744\}.
+    \label{eq:multipoint}
+\end{equation}
+The area constraint is unchanged, and the moment is constrained at the central Mach number. Each design now requires three flow solutions and three sets of adjoint solutions. To limit the cost, the optimisation was carried out on L1 with ten iterations, starting from the single-point design.
+
+\subsection{Results}
+\label{sec:mp-results}
+The mean drag on L1 falls from 155.4 to 151.1 counts. The individual values show how: 3.0 counts are gained at Mach 0.724 and 11.8 counts at Mach 0.744, for a loss of 1.9 counts at the central Mach number. Evaluated on L2, the three-point design has less drag than the single-point design at all computed Mach numbers between 0.71 and 0.75 except the design point itself (\autoref{tab:sweep}). The gain is 3 to 6 counts between Mach 0.71 and 0.74 and 20 counts at Mach 0.75. The price is 2.4 counts at the design point. The bucket becomes shallower and wider, as intended. \autoref{fig:offcp} (right) shows how this is achieved. The upper surface keeps two separate suction peaks even at the design Mach number, so there is less to lose when the conditions change.
+
+Three restrictions apply. First, the problem at low Mach numbers is not solved. At Mach 0.70 the design has the same drag as the single-point design, because no condition in this region was part of the objective. The optimiser again improves only what it is asked to improve. Second, the moment coefficient on L2 is $-0.0955$ and violates the limit clearly. On L1, where the constraint was enforced, it is $-0.0920$. As a more negative moment allows a lower drag, part of the improvement may come from this violation. Third, a pressure distribution with two suction peaks is the feature that made the flow unstable in \autoref{sec:instability}, and the lift curve of this design was not examined. The three-point design therefore demonstrates the principle and the trade-off, but it is not a finished design. A valid design would require the optimisation to be continued on L2 and a wider selection of conditions, which should include a lower Mach number and a second lift coefficient.

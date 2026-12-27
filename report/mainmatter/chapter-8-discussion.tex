@@ -1,0 +1,119 @@
+\chapter{Discussion}
+\label{ch:discussion}
+
+The previous chapters have presented the results individually. This chapter assesses them as a whole. \autoref{sec:literature-comparison} compares the optimised design with published solutions, \autoref{sec:uncertainty} discusses how reliable the numbers are, \autoref{sec:compliance} checks the requirements, and \autoref{sec:limitations} summarises the limitations. \autoref{sec:reflection} closes the chapter with a reflection on the method.
+
+\section{Comparison with published results}
+\label{sec:literature-comparison}
+
+\autoref{tab:comparison} places the present results next to those of \autoref{tab:literature}. The reduction of 82 to 85 counts lies at the lower end of the published range of 83 to 97 counts and agrees with the result of Nagawkar et al.\ to within about one count. That study is the closest reference, because it used the same solver and turbulence model.
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Comparison with published solutions of ADODG Case~2. Drag in counts.}
+    \label{tab:comparison}
+    \begin{tabular}{l r r r r r}
+        \hline
+        \textbf{Study} & \textbf{Variables} & \textbf{Baseline} & \textbf{Optimum} & \textbf{Reduction} & \textbf{Relative} \\
+        \hline
+        Present, L2 & 16 & 203.4 & 118.6 & 84.8 & 41.7\,\% \\
+        Present, L3 & 16 & 195.5 & 113.1 & 82.4 & 42.1\,\% \\
+        \hline
+        Amrit et al.\ \cite{amrit2017} & 8 & 203.8 & 119.5 & 84.3 & 41.4\,\% \\
+        Nagawkar et al.\ \cite{nagawkar} & 24 & 200.6 & 117.1 & 83.4 & 41.6\,\% \\
+        He et al.\ \cite{he2019} & 40 & 194.4 & 108.9 & 85.5 & 44.0\,\% \\
+        Shitrit \cite{shitrit2021} & 40 & 197.0 & 100.2 & 96.8 & 49.1\,\% \\
+        \hline
+    \end{tabular}
+\end{table}
+
+The baseline values deserve the same attention as the optima. They range from 194 to 204 counts for the same aerofoil at the same condition. This spread of ten counts is largely numerical, and the present values of 195.5 and 203.4 counts cover almost the same range with two meshes of one solver. Absolute drag values of different studies can therefore only be compared with caution. The reduction is less sensitive, as the comparison between L2 and L3 has shown.
+
+The two largest reductions were obtained with 40 variables, but the number of variables explains only a small part of the difference. In the study of He et al., going from 10 to 40 variables lowered the optimised drag by just 2.4 counts. The result of Shitrit, 100.2 counts, is lower than all others and was obtained on a comparatively coarse mesh of \num{31360} cells. Whether the design or the discretisation is responsible cannot be determined without recomputing that aerofoil in the present set-up.
+
+The agreement with the literature is evidence of a correct implementation, but it has its limits. All studies use the same turbulence model. An error of the model at the design condition would be common to all of them and would not show up in the comparison.
+
+\section{Uncertainty of the results}
+\label{sec:uncertainty}
+
+\autoref{tab:uncertainty} summarises the sources of uncertainty. A distinction has to be made between the uncertainty of a single drag value and that of the difference between two aerofoils. Errors that affect both aerofoils equally cancel in the difference.
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Sources of uncertainty and their estimated effect, in drag counts.}
+    \label{tab:uncertainty}
+    \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.6cm} p{2.7cm} p{2.6cm} >{\raggedright\arraybackslash}X}
+        \hline
+        \textbf{Source} & \textbf{Absolute drag} & \textbf{Reduction} & \textbf{Basis} \\
+        \hline
+        Iterative convergence & $<0.3$ & $<0.3$ & Change during the last 200 iterations on L3 \\
+        Adjustment to $\Cl=0.824$ & 0.05 to 0.2 & $<0.2$ & Two solutions at fixed incidence on L3 \\
+        Discretisation & 4 to 5 & about 2 & GCI of 2.3\,\% for the baseline; difference between the reductions on L2 and L3 \\
+        Turbulence model & of the order of 10 & not quantified & Case~6 at matched lift is 11 counts above the experiment on L2 \\
+        Fully turbulent flow & not quantified & small & Friction differs by only 3 counts between the designs \\
+        Optimiser not fully converged & -- & below 1 & KKT residual and last iterations, \autoref{sec:kkt} \\
+        \hline
+    \end{tabularx}
+\end{table}
+
+The numerical uncertainty of the reduction, about two counts, is small compared with the reduction itself of 82 counts. The largest open question is the turbulence model. Its influence on the reduction can only be determined with a second model or an experiment, neither of which was available. One argument supports the result nonetheless. The baseline has a strong shock with local separation, a situation in which the Spalart--Allmaras model is least certain. The optimised aerofoil has attached flow and only weak waves, a situation in which it is most reliable. The model error is therefore expected to be larger for the baseline than for the optimised aerofoil. That the shock is greatly weakened is a robust result. The exact number of counts is less so.
+
+\section{Compliance with the requirements}
+\label{sec:compliance}
+
+The requirements of \autoref{sec:requirements} were set in order to judge the project against fixed criteria and not against the impression that the results make. \autoref{tab:compliance} compares each of them with what was achieved. A requirement is marked as partially met if it is satisfied only on one mesh or only for a part of the computations. The last column refers to the place in the report where the evidence can be found.
+
+{\small
+\begin{longtable}{@{}l>{\raggedright\arraybackslash}p{0.47\linewidth}l>{\raggedright\arraybackslash}p{0.11\linewidth}@{}}
+\caption{Compliance matrix.}\label{tab:compliance}\\
+\toprule
+\textbf{Requirement} & \textbf{Result} & \textbf{Compliance} & \textbf{Reference} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Requirement} & \textbf{Result} & \textbf{Compliance} & \textbf{Reference} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+REQ-DES-01, lift & $\Cl=0.824$ on L2; on L3 adjusted linearly from $\Cl=0.8244$ & Yes & \autoref{tab:results} \\
+REQ-DES-02, moment & $\Cm=-0.0920$ on L2, but $-0.0925$ on L3 & Partial & \autoref{tab:results} \\
+REQ-DES-03, area & $A/A_0=1.0000$ & Yes & \autoref{tab:results} \\
+REQ-DES-04, fixed end points & Chord unchanged and trailing edge closed, but both end points move vertically by $0.0002c$ & Partial & \autoref{sec:ffd} \\
+REQ-NUM-01, convergence & Met for the validation case on all meshes. In the optimisation and on L3 at the design condition, the residual fell by about four orders from a nearly converged initial field & Partial & \autoref{sec:iterative} \\
+REQ-NUM-02, mesh & The drag changes by 3.5 counts between L2 and L3; the target was 1 count. The GCI of 2.3\,\% is reported & No & \autoref{tab:gci} \\
+REQ-NUM-03, wall distance & Maximum $y^+=0.9$ on L3; 1.8 on L2 & Yes, on L3 & \autoref{fig:yplus} \\
+REQ-NUM-04, gradients & Within 0.7\,\% at the baseline for all variables & Yes & \autoref{sec:gradients} \\
+REQ-VAL-01, validation & Pressure agrees to 0.027 (upper) and 0.018 (lower) outside the shock; shock 1.9\,\% of the chord upstream, discussed & Yes & \autoref{sec:val-experiment} \\
+REQ-RES-01, fine mesh & Reduction of 82.4 counts on L3, 84.8 on L2 & Yes & \autoref{sec:finecheck} \\
+REQ-RES-02, literature & Within about one count of the closest reference & Yes & \autoref{tab:comparison} \\
+REQ-RES-03, off-design & Mach and lift sweeps reported, penalty at low Mach number quantified & Yes & \autoref{ch:offdesign} \\
+REQ-REP-01, reproducibility & All scripts, settings and result files are in the repository. The complete sequence has not been repeated from an empty directory & Partial & \autoref{app:settings} \\
+\end{longtable}
+}
+
+Eight requirements are met, four are met partially and one is not met. The requirement that is not met, a change in drag of less than one count between the two finest meshes, would probably need another refinement. With an observed order between 1.3 and 1.7, halving the cell size once more would reduce the change to about 1.1 to 1.4 counts for Case~6. A mesh with nearly \num{900000} cells was not affordable with the available two processor cores. The more effective measure would be second-order accurate convection in the turbulence equation.
+
+\section{Limitations}
+\label{sec:limitations}
+
+The uncertainty discussed above concerns the accuracy of the numbers for the problem that was solved. A different question is how far this problem represents a real wing. The benchmark was simplified deliberately, and some consequences of the simplification became visible only in the results. The following limitations restrict the use of the optimised aerofoil outside the benchmark:
+\begin{itemize}
+    \item \textbf{Two-dimensional flow.} On a swept wing, the relevant Mach number is the component normal to the leading edge, and the pressure distribution also depends on the neighbouring sections. The optimised section cannot simply be transferred to a wing.
+    \item \textbf{One design point.} As shown in \autoref{ch:offdesign}, the design loses its advantage at a Mach number 0.02 below the design value.
+    \item \textbf{Non-unique flow close to the design point.} Between $\Cl=0.810$ and 0.818 the lift curve of the optimised aerofoil turns back (\autoref{sec:liftsweep}). At a fixed incidence, the lift can jump there. The unstable interval is small, but it is close to the design lift.
+    \item \textbf{Area as the only geometric constraint.} The aerofoil becomes up to one per cent of the chord thinner around 20\,\% of the chord, close to a typical position of the front spar. For the same bending stiffness, a spar with less height has to be heavier. Local thickness constraints should be added. They are linear in the present formulation and would cause almost no additional cost.
+    \item \textbf{Local optimum.} A gradient-based method finds the optimum nearest to the starting point. The three parameterisations lead to the same type of solution, but no search from other starting shapes was carried out.
+    \item \textbf{Manufacturing.} The improvement is based on changes of up to $0.006c$. For a chord of 3~m this is 18~mm. Contour tolerances are far smaller, but the sensitivity of the nearly shock-free flow to small deviations was not examined.
+\end{itemize}
+
+\section{Reflection on the method}
+\label{sec:reflection}
+
+Three findings apply beyond this aerofoil. The first concerns verification. The two serious errors in the gradient chain, a missing term and a stalled linear solver, would not have been noticed without the comparison with finite differences. Neither triggered a warning. Verification of the gradients is therefore not an optional final check but a precondition for the optimisation.
+
+The second concerns the interaction of the optimiser with the physics. The optimiser led the design into a region where the flow at fixed incidence is unstable, and the final design still lies close to it. This is not a coincidence, because the nearly shock-free flows it looks for are exactly those that are sensitive to small changes. Methods for this purpose should therefore be formulated for the quantities that are actually constrained. Here, a formulation at fixed lift removed most of the difficulty.
+
+The third concerns the problem statement. The optimiser delivered precisely what was specified: the minimum drag at one point, a moment coefficient exactly at its limit, and an area exactly equal to the baseline. Everything that was not specified became worse, from the drag at Mach 0.70 to the thickness of the front part. In practice, the formulation of objective and constraints matters at least as much as the algorithm that solves the problem.

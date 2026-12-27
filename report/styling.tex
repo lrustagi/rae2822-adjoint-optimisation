@@ -1,0 +1,21 @@
+%% TU Delft house colours
+\definecolor{tudelft-blue}{cmyk}{0.75,0.16,0.05,0}
+\definecolor{tudelft-darkblue}{cmyk}{1.0,0.8,0.08,0.7}
+\definecolor{tudelft-red}{cmyk}{0.05,1,0.48,0.3}
+\colorlet{primary}{tudelft-darkblue}
+\colorlet{secondary}{tudelft-blue}
+\colorlet{accent}{tudelft-red}
+
+%% Flowchart styles
+\tikzset{
+  block/.style={draw=primary, rectangle, rounded corners=3pt, line width=0.9pt, minimum width=3.3cm, minimum height=1cm, align=center, font=\small},
+  solver/.style={block, draw=secondary, fill=secondary!12},
+  check/.style={block, draw=accent, fill=accent!7},
+  flow/.style={-{Latex[length=2.2mm]}, draw=primary, line width=0.8pt},
+}
+
+%% Code listings
+\definecolor{codebg}{gray}{0.96}
+\lstdefinestyle{pythonstyle}{language=Python, backgroundcolor=\color{codebg}, basicstyle=\ttfamily\scriptsize, keywordstyle=\color{blue!70!black}\bfseries, stringstyle=\color{green!45!black},
+  commentstyle=\itshape\color{gray}, numbers=left, numberstyle=\tiny\color{gray}, numbersep=8pt, frame=single, rulecolor=\color{gray!60}, breaklines=true, showstringspaces=false, tabsize=4, captionpos=b, columns=flexible, keepspaces=true}
+\lstset{style=pythonstyle}

@@ -1,0 +1,19 @@
+% Shorthands
+\newcommand{\Cd}{C_d}
+\newcommand{\Cl}{C_l}
+\newcommand{\Cm}{C_m}
+\newcommand{\Cp}{C_p}
+\newcommand{\dd}{\mathrm{d}}
+\newcommand{\T}{^{\mathsf T}}
+\newcommand{\R}{\mathbf{R}}
+\newcommand{\X}{\mathbf{X}}
+\newcommand{\ub}{\mathbf{u}}
+\newcommand{\db}{\mathbf{d}}
+\newcommand{\lamb}{\boldsymbol{\lambda}}
+\newcommand{\pd}[2]{\frac{\partial #1}{\partial #2}}
+\newcommand{\td}[2]{\frac{\mathrm{d} #1}{\mathrm{d} #2}}
+
+%% Table rows from a file (\input does not work in front of a rule)
+\makeatletter
+\newcommand{\tablerows}[1]{\@@input #1.tex }
+\makeatother

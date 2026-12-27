@@ -1,0 +1,45 @@
+% Compile with XeLaTeX or LuaLaTeX (Overleaf: Menu > Compiler > XeLaTeX)
+\documentclass{layout/tudelft-report}
+
+\setlength{\parindent}{0pt}
+\input{notation}
+
+\begin{document}
+
+    \frontmatter
+
+    \title{Adjoint-Based Shape Optimisation of the RAE~2822 Transonic Aerofoil}
+    \subtitle{Drag minimisation at fixed lift for ADODG benchmark Case 2}
+    \author{Likhit Rustagi}
+    \coverheader{Independent project \quad $\cdot$ \quad Technical report}
+
+    \makecover
+    \input{frontmatter/title}
+
+    \tableofcontents
+
+    %% Report
+    \mainmatter
+    \input{nomenclature}
+    \input{mainmatter/chapter-summary}
+    \input{mainmatter/chapter-1-introduction}
+    \input{mainmatter/chapter-2-theory}
+    \input{mainmatter/chapter-3-problem}
+    \input{mainmatter/chapter-4-method}
+    \input{mainmatter/chapter-5-validation}
+    \input{mainmatter/chapter-6-optimisation}
+    \input{mainmatter/chapter-7-offdesign}
+    \input{mainmatter/chapter-8-discussion}
+    \input{mainmatter/chapter-9-conclusion}
+
+    \cleardoublepage
+    \bibliographystyle{unsrtnat}
+    \bibliography{bibliography/references}
+
+    \appendix
+    \input{appendix/appendix-code}
+    \input{appendix/appendix-settings}
+    \input{appendix/appendix-data}
+    \input{appendix/appendix-ai_usage}
+
+\end{document}

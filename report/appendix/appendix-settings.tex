@@ -1,0 +1,119 @@
+\chapter{Solver Settings and Reproduction}
+\label{app:settings}
+
+This appendix contains the information needed to repeat the computations. \autoref{sec:app-settings} lists the settings of the flow solver and \autoref{sec:app-changes} the exceptions for individual computations. \autoref{sec:app-structure} describes the repository, and \autoref{sec:app-problems} records the technical problems that were met and how they were solved.
+
+\section{Settings of the flow solver}
+\label{sec:app-settings}
+\autoref{lst:cfg} contains the settings for the design condition that influence the solution. The settings for Case~6 differ only in the flow condition, the prescribed incidence and the convergence limit. The complete files are \texttt{case2.cfg} in \texttt{03\_optimisation} and \texttt{case6.cfg} in \texttt{01\_validation}.
+
+\begin{lstlisting}[language={}, caption={Settings of SU2 8.5.0 for ADODG Case 2, \texttt{03\_optimisation/case2.cfg} (output settings omitted)}, label={lst:cfg}]
+SOLVER= RANS
+KIND_TURB_MODEL= SA
+MACH_NUMBER= 0.734
+FIXED_CL_MODE= YES
+TARGET_CL= 0.824
+DCL_DALPHA= 0.25
+UPDATE_AOA_ITER_LIMIT= 20
+FREESTREAM_TEMPERATURE= 288.15
+REYNOLDS_NUMBER= 6.5E6
+REYNOLDS_LENGTH= 1.0
+REF_ORIGIN_MOMENT_X= 0.25
+MARKER_HEATFLUX= ( AIRFOIL, 0.0 )
+MARKER_FAR= ( FARFIELD )
+
+NUM_METHOD_GRAD= GREEN_GAUSS
+CONV_NUM_METHOD_FLOW= JST
+JST_SENSOR_COEFF= ( 0.5, 0.02 )
+TIME_DISCRE_FLOW= EULER_IMPLICIT
+CONV_NUM_METHOD_TURB= SCALAR_UPWIND
+MUSCL_TURB= NO
+TIME_DISCRE_TURB= EULER_IMPLICIT
+
+CFL_NUMBER= 10
+CFL_ADAPT= YES
+CFL_ADAPT_PARAM= ( 0.5, 1.02, 2.0, 1000.0, 1e-3 )
+LINEAR_SOLVER= FGMRES
+LINEAR_SOLVER_PREC= ILU
+LINEAR_SOLVER_ERROR= 1E-2
+LINEAR_SOLVER_ITER= 20
+CONV_RESIDUAL_MINVAL= -8.5
+\end{lstlisting}
+
+\section{Changes for individual computations}
+\label{sec:app-changes}
+The discretisation is identical in all computations, so the results can be compared with each other. Only the settings that control the iteration were adapted, either because a mesh required it or because a lower accuracy was sufficient for the purpose. \autoref{tab:settings} lists where the settings deviate from \autoref{lst:cfg}.
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Deviations from the standard settings.}
+    \label{tab:settings}
+    \begin{tabularx}{\textwidth}{p{4.6cm} X}
+        \hline
+        \textbf{Computation} & \textbf{Setting} \\
+        \hline
+        Case 6 on L1 and L2 & Residual limit $10^{-11}$ \\
+        All computations on L3 & Maximum CFL number 100; residual limit $10^{-8}$ (Case 6) and $10^{-7.3}$ (design condition); fixed incidence \\
+        Mach and lift sweeps & Residual limit $10^{-7.2}$, at most 1600 iterations \\
+        Polar slope for the gradients & Residual limit $10^{-7.5}$ \\
+        Adjoint solutions & Constant CFL number 100; 30 linear iterations with a tolerance of $10^{-3}$; residual limit $10^{-6}$, rejection above $10^{-5.5}$ \\
+        \hline
+    \end{tabularx}
+\end{table}
+
+\section{Structure of the repository}
+\label{sec:app-structure}
+
+The repository is organised in the order of the project phases, so that each numbered folder corresponds to one step of the work. The folders contain the scripts together with the results they produced. The meshes and the flow fields are not included because of their size, but they can be regenerated with the scripts. \autoref{tab:repository} gives an overview.
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Content of the repository.}
+    \label{tab:repository}
+    \begin{tabularx}{\textwidth}{l X}
+        \hline
+        \textbf{Folder or file} & \textbf{Content} \\
+        \hline
+        \texttt{data/} & Coordinates of the RAE~2822 and measured pressures of Case~6 \\
+        \texttt{meshes/} & Mesh generator \\
+        \texttt{01\_validation/} & Case~6 settings, comparison with experiment, mesh convergence \\
+        \texttt{02\_gradient\_check/} & Finite-difference checks at the baseline and near the optimum \\
+        \texttt{03\_optimisation/} & Gradient computation, optimisation drivers, complete histories \\
+        \texttt{04\_offdesign/} & Mach and lift sweeps \\
+        \texttt{postprocessing/} & Scripts for all figures and tables, and for the numbers quoted in the text \\
+        \texttt{tools/} & Interpolation between meshes and run script for SU2 \\
+        \texttt{docs/} & Record of decisions and deviations \\
+        \texttt{report/} & Source of this report \\
+        \texttt{run\_all.sh} & Sequence of all computations \\
+        \texttt{runs.csv} & List of the individual flow solutions, including failed ones \\
+        \hline
+    \end{tabularx}
+\end{table}
+
+The computations took about 16 hours on two processor cores, including the lift sweeps. The script \texttt{run\_all.sh} lists the exact sequence. It has not been executed in one piece from an empty directory, which is why REQ-REP-01 is only partially met.
+
+\section{Problems encountered}
+\label{sec:app-problems}
+Several problems had to be solved before the computations ran reliably. Most of them did not produce an error message that pointed to the cause. \autoref{tab:problems} therefore records what was observed, what turned out to be the reason, and how it was resolved, as this may be useful for anyone repeating the work.
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Technical problems and solutions.}
+    \label{tab:problems}
+    \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{4.2cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X}
+        \hline
+        \textbf{Observation} & \textbf{Cause} & \textbf{Solution} \\
+        \hline
+        Mesh marching diverged far from the wall & Too little implicit damping & Implicitness factor of 2 and stronger smoothing \\
+        Flow solution diverged on L2 after 4000 iterations & Cells in the far wake with aspect ratios near $10^6$ & Wake spacing grows quadratically downstream \\
+        FFD preparation in SU2 did not finish & Point inversion failed for the rectangular box & Own implementation of the FFD \\
+        Incidence sensitivity with wrong sign & Force projection not differentiated & Analytical correction, \autoref{eq:explicit} \\
+        Adjoints of lift and moment nearly zero & Linear solver stalled at a CFL number of 400 & CFL number of 100, 30 linear iterations, residual check \\
+        Drag adjoint diverged on L2 & Flow unstable at fixed incidence & Fixed-lift formulation and Anderson acceleration \\
+        Lift controller oscillated on L3 & Incidence updated faster than the flow responds & Two computations at fixed incidence \\
+        \hline
+    \end{tabularx}
+\end{table}

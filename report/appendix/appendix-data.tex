@@ -1,0 +1,102 @@
+\chapter{Complete Results}
+\label{app:data}
+
+This appendix lists the numerical values behind the figures in the main text. It is intended for readers who want to check the results or use them for comparison. The tables were written directly by the post-processing scripts, without manual transcription.
+
+\section{Gradient verification}
+
+\autoref{tab:gradients} contains the comparison between adjoint gradients and finite differences for all 16 design variables, which is discussed in \autoref{sec:grad-baseline}. The variables $d_0$ to $d_7$ belong to the lower row of control points and $d_8$ to $d_{15}$ to the upper row, each numbered from the nose to the tail.
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Gradients at fixed lift for the RAE~2822 on L1, per unit displacement of the control point in chords. Finite differences with $h=5\times10^{-4}$. Differences are relative to the adjoint value.}
+    \label{tab:gradients}
+    \begin{tabular}{c r r r r r r}
+        \hline
+         & \multicolumn{3}{c}{$\mathbf{\dd C_d/\dd d_k}$} & \multicolumn{3}{c}{$\mathbf{\dd C_m/\dd d_k}$} \\
+        \textbf{Variable} & \textbf{Adjoint} & \textbf{Finite diff.} & \textbf{Diff. (\%)} & \textbf{Adjoint} & \textbf{Finite diff.} & \textbf{Diff. (\%)} \\
+        \hline
+        \tablerows{tables/gradients}
+        \hline
+    \end{tabular}
+\end{table}
+
+\section{Optimisation history}
+
+\autoref{tab:history} lists the design after every iteration of both optimisation stages. The values of L1 and L2 must not be compared directly, because the discretisation error differs. Iteration 19 is therefore listed twice, with the same shape evaluated on both meshes.
+
+{\small
+\begin{longtable}{c c c c c c}
+\caption{History of both optimisation stages. The first row of each mesh is the starting design.}\label{tab:history}\\
+\toprule
+\textbf{Iteration} & \textbf{Mesh} & $\mathbf{C_d}$ \textbf{(counts)} & $\mathbf{C_m}$ & $\boldsymbol\alpha$ \textbf{(deg)} & $\mathbf{A/A_0}$ \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Iteration} & \textbf{Mesh} & $\mathbf{C_d}$ \textbf{(counts)} & $\mathbf{C_m}$ & $\boldsymbol\alpha$ \textbf{(deg)} & $\mathbf{A/A_0}$ \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+\tablerows{tables/history}
+\end{longtable}
+}
+
+\section{Final design variables}
+
+\autoref{tab:design} gives the solution of the optimisation problem itself, the displacements of the 16 control points. Together with the box dimensions in \autoref{lst:ffd}, \autoref{eq:ffd} and the coordinates of the RAE~2822, they define the optimised aerofoil completely.
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Vertical displacements of the control points for the single-point design, in $10^{-3}c$. The columns run from the nose (1) to the tail (8).}
+    \label{tab:design}
+    \begin{tabular}{l r r r r r r r r}
+        \hline
+        \textbf{Row} & \textbf{1} & \textbf{2} & \textbf{3} & \textbf{4} & \textbf{5} & \textbf{6} & \textbf{7} & \textbf{8} \\
+        \hline
+        \tablerows{tables/design}
+        \hline
+    \end{tabular}
+\end{table}
+
+\section{Mach sweep}
+
+\autoref{tab:sweepfull} extends \autoref{tab:sweep} by the moment coefficient and the angle of attack. It shows that the three-point design has a more negative moment than the single-point design at every Mach number, as discussed in \autoref{sec:mp-results}.
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Drag (counts), moment coefficient and angle of attack (degrees) at $\Cl=0.824$ on L2. A dash marks conditions without a converged steady solution.}
+    \label{tab:sweepfull}
+    \begin{tabular}{c c c c c c c c c c}
+        \hline
+         & \multicolumn{3}{c}{\textbf{RAE 2822}} & \multicolumn{3}{c}{\textbf{Single-point design}} & \multicolumn{3}{c}{\textbf{Three-point design}} \\
+        $\mathbf{M_\infty}$ & $\mathbf{C_d}$ & $\mathbf{C_m}$ & $\boldsymbol\alpha$ & $\mathbf{C_d}$ & $\mathbf{C_m}$ & $\boldsymbol\alpha$ & $\mathbf{C_d}$ & $\mathbf{C_m}$ & $\boldsymbol\alpha$ \\
+        \hline
+        \tablerows{tables/sweep-full}
+        \hline
+    \end{tabular}
+\end{table}
+
+\section{Coordinates of the optimised aerofoil}
+
+\autoref{tab:coordinates} contains the contour at selected chordwise positions, which is sufficient for plotting or for a preliminary analysis with another program. Since the behaviour at the design point depends on differences of a few thousandths of the chord, the full set of 769 surface points in \texttt{data/optimised\_single\_point.dat} should be used for accurate computations.
+
+{\small
+\begin{longtable}{c r r @{\hspace{1.2cm}} c r r}
+\caption{Coordinates of the single-point design.}\label{tab:coordinates}\\
+\toprule
+$\mathbf{x/c}$ & $\mathbf{y_{up}/c}$ & $\mathbf{y_{lo}/c}$ & $\mathbf{x/c}$ & $\mathbf{y_{up}/c}$ & $\mathbf{y_{lo}/c}$ \\
+\midrule
+\endfirsthead
+\toprule
+$\mathbf{x/c}$ & $\mathbf{y_{up}/c}$ & $\mathbf{y_{lo}/c}$ & $\mathbf{x/c}$ & $\mathbf{y_{up}/c}$ & $\mathbf{y_{lo}/c}$ \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+\tablerows{tables/coordinates}
+\end{longtable}
+}

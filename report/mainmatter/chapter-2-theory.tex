@@ -1,0 +1,182 @@
+\chapter{Theoretical Background}
+\label{ch:theory}
+
+This chapter collects the theory on which the rest of the report relies. \autoref{sec:transonic} explains how a shock forms on a transonic aerofoil and why it causes drag. \autoref{sec:rans} gives the governing equations and the turbulence model. \autoref{sec:optimisation-theory} describes gradient-based optimisation with constraints, and \autoref{sec:adjoint-theory} derives the adjoint method that supplies the gradients. \autoref{sec:nonunique} introduces the non-uniqueness of transonic flow, which becomes important in \autoref{sec:instability}.
+
+\section{Transonic flow over an aerofoil}
+\label{sec:transonic}
+
+Air accelerates as it passes over the curved upper surface of a lifting aerofoil. When the free-stream Mach number exceeds the critical Mach number, this acceleration carries the flow locally beyond the speed of sound, although the aerofoil itself moves subsonically. A supersonic pocket forms, bounded by the sonic line, as shown for the baseline aerofoil in \autoref{fig:transonic}.
+
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[width=0.64\textwidth]{figures/transonic-flow.pdf}
+    \caption{Local Mach number around the RAE~2822 at $M_\infty=0.734$, computed on the fine mesh of this project. The white line marks Mach~1.}
+    \label{fig:transonic}
+\end{figure}
+
+Whether the flow is supersonic can be read directly from a pressure distribution. For isentropic flow, the pressure coefficient at which the local Mach number equals one is
+\begin{equation}
+    \Cp^* = \frac{2}{\gamma M_\infty^2}\left[\left(\frac{2+(\gamma-1)M_\infty^2}{\gamma+1}\right)^{\gamma/(\gamma-1)}-1\right].
+    \label{eq:cpstar}
+\end{equation}
+At $M_\infty=0.734$ this gives $\Cp^*=-0.65$. Wherever $-\Cp$ exceeds 0.65, the flow outside the boundary layer is supersonic.
+
+\subsection{Shock waves and wave drag}
+The supersonic pocket has to end somewhere, because the pressure at the trailing edge must return to a value close to that of the free stream. In a subsonic flow the information about this higher pressure travels upstream and the flow adjusts gradually. In a supersonic flow it cannot, and the adjustment usually takes place abruptly in a nearly normal shock. The shock increases the drag in two ways.
+
+The first contribution is wave drag. Entropy rises across the shock, so the total pressure of the air that has passed through it is lower, and this loss appears as a momentum deficit downstream. For a weak shock the entropy rise follows from the Rankine--Hugoniot relations,
+\begin{equation}
+    \frac{\Delta s}{R} \approx \frac{2\gamma}{3(\gamma+1)^2}\left(M_1^2-1\right)^3,
+    \label{eq:entropy}
+\end{equation}
+where $M_1$ is the Mach number just ahead of the shock and $R$ the specific gas constant. The cubic dependence is the key to transonic design. Reducing $M_1$ from 1.33 to 1.18, for example, lowers the entropy rise by a factor of 7.5. It is therefore not necessary to avoid supersonic flow. It is enough to make sure that the flow has slowed down to a Mach number close to one before the recompression takes place, or to spread the recompression over several weak waves.
+
+The second contribution is viscous. The sudden pressure rise acts on the boundary layer, which thickens and may separate. The thicker boundary layer reduces the pressure recovery over the rear of the aerofoil and so increases the pressure drag. If the separation grows, it leads to unsteady shock motion, known as buffet, which limits the usable lift at a given Mach number.
+
+\subsection{Supercritical aerofoils}
+A supercritical aerofoil is designed to have a long supersonic region with a low peak Mach number. Its upper surface is comparatively flat, which limits the acceleration. The lift that is lost there is recovered by strong camber at the rear, visible as the cusp in the lower surface near the trailing edge. This rear loading has a price: the additional lift acts far behind the quarter chord and produces a nose-down pitching moment. On an aircraft this moment must be balanced by the tail, which causes trim drag. The constraint on $\Cm$ in the present problem represents that cost. Without it, an optimiser would simply move the load further aft.
+
+\section{Governing equations}
+\label{sec:rans}
+
+Predicting the drag of a transonic aerofoil requires a model that contains both of the mechanisms described above: the shock itself and the reaction of the boundary layer to it. Inviscid methods capture only the first. This project therefore uses the averaged Navier--Stokes equations, which are introduced in \autoref{sec:ransequations}. The averaging leaves one unknown quantity, the eddy viscosity, which is supplied by the turbulence model of \autoref{sec:sa}. \autoref{sec:discretisation} explains how the equations are converted into an algebraic system and solved. The form of this system matters beyond the flow solution, since the adjoint method of \autoref{sec:adjoint-theory} is derived from it.
+
+\subsection{Reynolds-averaged Navier--Stokes equations}
+\label{sec:ransequations}
+The flow is described by the conservation of mass, momentum and energy. Resolving all turbulent motion at a Reynolds number of $6.5\times10^6$ is far beyond the means of a design study. The equations are therefore averaged, with density-weighted averages for the velocity and energy. For a steady flow without body forces they read
+\begin{align}
+    \pd{}{x_j}\left(\rho u_j\right) &= 0, \label{eq:mass}\\
+    \pd{}{x_j}\left(\rho u_i u_j + p\,\delta_{ij} - \tau_{ij}\right) &= 0, \label{eq:momentum}\\
+    \pd{}{x_j}\left(\rho H u_j - u_i\tau_{ij} + q_j\right) &= 0, \label{eq:energy}
+\end{align}
+with the total enthalpy $H=E+p/\rho$ and the ideal-gas law $p=(\gamma-1)\rho\,(E-\tfrac12u_iu_i)$. The averaging introduces the Reynolds stresses, which represent the momentum transport by turbulent fluctuations. In the Boussinesq approximation they are assumed to act like an additional viscosity, so that
+\begin{equation}
+    \tau_{ij} = (\mu+\mu_t)\left(\pd{u_i}{x_j}+\pd{u_j}{x_i}-\frac23\pd{u_k}{x_k}\delta_{ij}\right),
+    \qquad
+    q_j = -c_p\left(\frac{\mu}{Pr}+\frac{\mu_t}{Pr_t}\right)\pd{T}{x_j}.
+    \label{eq:boussinesq}
+\end{equation}
+The molecular viscosity $\mu$ follows from Sutherland's law. The eddy viscosity $\mu_t$ is a property of the flow rather than of the fluid and has to be supplied by a turbulence model.
+
+\subsection{Spalart--Allmaras turbulence model}
+\label{sec:sa}
+The Spalart--Allmaras model \cite{spalart1992} obtains the eddy viscosity from one additional transport equation. It was developed for attached and mildly separated aerodynamic flows, it is robust, and it is the model used by most published studies of the present benchmark. In the form without trip terms, used for fully turbulent flow, the working variable $\tilde\nu$ satisfies
+\begin{equation}
+    \pd{\tilde\nu}{t}+u_j\pd{\tilde\nu}{x_j}
+    = \underbrace{c_{b1}\tilde S\tilde\nu}_{\text{production}}
+    - \underbrace{c_{w1}f_w\left(\frac{\tilde\nu}{d}\right)^2}_{\text{destruction}}
+    + \underbrace{\frac1\sigma\left[\pd{}{x_j}\left((\nu+\tilde\nu)\pd{\tilde\nu}{x_j}\right)+c_{b2}\pd{\tilde\nu}{x_j}\pd{\tilde\nu}{x_j}\right]}_{\text{diffusion}},
+    \label{eq:sa}
+\end{equation}
+where $d$ is the distance to the nearest wall. The eddy viscosity and the modified vorticity are
+\begin{equation}
+    \mu_t=\rho\tilde\nu f_{v1},\quad
+    f_{v1}=\frac{\chi^3}{\chi^3+c_{v1}^3},\quad
+    \chi=\frac{\tilde\nu}{\nu},\qquad
+    \tilde S=\Omega+\frac{\tilde\nu}{\kappa^2d^2}f_{v2},\quad
+    f_{v2}=1-\frac{\chi}{1+\chi f_{v1}},
+    \label{eq:sa-aux}
+\end{equation}
+and the destruction term contains the function
+\begin{equation}
+    f_w=g\left[\frac{1+c_{w3}^6}{g^6+c_{w3}^6}\right]^{1/6},\quad
+    g=\tilde r+c_{w2}(\tilde r^6-\tilde r),\quad
+    \tilde r=\frac{\tilde\nu}{\tilde S\kappa^2d^2}.
+\end{equation}
+The standard constants are $c_{b1}=0.1355$, $c_{b2}=0.622$, $\sigma=2/3$, $\kappa=0.41$, $c_{w2}=0.3$, $c_{w3}=2$, $c_{v1}=7.1$ and $c_{w1}=c_{b1}/\kappa^2+(1+c_{b2})/\sigma$. At the wall $\tilde\nu=0$. Close to the wall the function $f_{v1}$ switches the eddy viscosity off, so the model can be integrated down to the surface without wall functions. This requires the first mesh node to lie inside the viscous sublayer, at $y^+$ of about one or less.
+
+The destruction term depends on the wall distance, and the model has memory, since $\tilde\nu$ is transported with the flow. Both have a practical consequence. A model that is calibrated for equilibrium boundary layers reacts with a delay to the sudden pressure rise in a shock, and the predicted position of the shock is sensitive to this. Deviations between computation and experiment are therefore expected first of all near the foot of the shock.
+
+\subsection{Discretisation and solution}
+\label{sec:discretisation}
+The equations are discretised with a finite-volume method, in which the fluxes through the faces of each control volume are balanced. After discretisation the steady problem is a large system of nonlinear algebraic equations,
+\begin{equation}
+    \R(\ub,\X,\alpha)=\mathbf{0},
+    \label{eq:residual}
+\end{equation}
+where $\ub$ contains the flow and turbulence variables in all nodes, $\X$ the node coordinates, and $\alpha$ the angle of attack, which enters through the far-field boundary condition. The system is solved by marching in pseudo-time with an implicit scheme. In each iteration a linear system is solved,
+\begin{equation}
+    \left[\frac{V}{\Delta t}\mathbf I+\widetilde{\pd{\R}{\ub}}\right]\Delta\ub=-\R(\ub),
+    \qquad \ub\leftarrow\ub+\Delta\ub,
+    \label{eq:implicit}
+\end{equation}
+in which $V$ is the cell volume, $\Delta t$ a local time step proportional to the CFL number, and the tilde denotes an approximate Jacobian. The iteration can be summarised as a fixed-point mapping $\ub\leftarrow\mathbf G(\ub)$. Its fixed point satisfies \autoref{eq:residual} exactly, whatever approximations are made in the Jacobian. The mapping only converges, however, if small perturbations decay under repeated application of $\mathbf G$. This distinction between \emph{having} a solution and \emph{converging to} it returns in \autoref{sec:instability}.
+
+\section{Gradient-based optimisation}
+\label{sec:optimisation-theory}
+
+With a flow model available, the drag becomes a function of the shape that can be evaluated but not written down as a formula. Every evaluation costs a complete flow solution, so the number of evaluations has to remain small. Methods that sample the design space at random are therefore unattractive when there are more than a few variables. Gradient-based methods use the local slope of the objective to decide where to go next, and usually need only tens of evaluations. \autoref{sec:kkt-theory} formulates the problem and the conditions that hold at an optimum. These conditions are used again in \autoref{sec:kkt} to judge the final design. \autoref{sec:sqp} describes the algorithm that searches for this point.
+
+\subsection{Problem statement and optimality}
+\label{sec:kkt-theory}
+An aerodynamic design problem with an objective $f$ and inequality constraints $g_i$ is written as
+\begin{equation}
+    \min_{\db}\ f(\db)\qquad\text{subject to}\qquad g_i(\db)\le0,\quad i=1,\dots,m.
+    \label{eq:nlp}
+\end{equation}
+With the Lagrangian $\mathcal L=f+\sum_i\mu_ig_i$, a local minimum must satisfy the Karush--Kuhn--Tucker (KKT) conditions \cite{martins2022}
+\begin{equation}
+    \nabla f+\sum_{i}\mu_i\nabla g_i=\mathbf 0,\qquad
+    g_i\le0,\qquad \mu_i\ge0,\qquad \mu_ig_i=0.
+    \label{eq:kkt}
+\end{equation}
+These conditions have a clear geometric meaning. At an optimum the objective can still have a non-zero gradient, but every direction that lowers it is blocked by an active constraint. The multiplier $\mu_i$ is the rate at which the optimal objective would fall if constraint $i$ were relaxed. It therefore shows directly which constraints are expensive.
+
+\subsection{Sequential quadratic programming}
+\label{sec:sqp}
+Sequential Least Squares Programming (SLSQP) \cite{kraft1988} solves \autoref{eq:nlp} through a series of simpler problems. At design $\db^{(n)}$ it determines a step $\mathbf s$ from
+\begin{equation}
+    \min_{\mathbf s}\ \tfrac12\mathbf s\T\mathbf B\,\mathbf s+\nabla f\T\mathbf s
+    \qquad\text{subject to}\qquad g_i+\nabla g_i\T\mathbf s\le0,
+    \label{eq:qp}
+\end{equation}
+where $\mathbf B$ approximates the Hessian of the Lagrangian. The approximation is built up from the changes of the gradient between iterations, so second derivatives are never computed. A line search then determines how much of the step is taken. The method needs few function evaluations, which suits expensive simulations, and it handles nonlinear constraints directly. Its weakness is that it follows local information: it finds the nearest local minimum, and it relies on the accuracy of the gradients it is given.
+
+\section{The adjoint method}
+\label{sec:adjoint-theory}
+
+The algorithm described above needs the gradient of the drag and of the pitching moment with respect to all design variables at every iteration. The most obvious way to obtain it is to change one variable at a time and to repeat the flow solution, but the cost then grows in proportion to the number of variables. The adjoint method avoids this. \autoref{sec:adjoint-derivation} shows how the order of a matrix product can be changed so that the cost depends on the number of outputs instead of the number of variables. \autoref{sec:discrete-adjoint} then explains how SU2 solves the resulting equation, and why the adjoint solution inherits the convergence behaviour of the flow solver.
+
+\subsection{Derivation}
+\label{sec:adjoint-derivation}
+Consider an output $J(\ub,\X)$, such as the drag coefficient, where the flow $\ub$ depends on the design variables through \autoref{eq:residual} and the mesh $\X(\db)$. The chain rule gives
+\begin{equation}
+    \td{J}{d_k}=\pd{J}{\X}\td{\X}{d_k}+\pd{J}{\ub}\td{\ub}{d_k}.
+    \label{eq:chain}
+\end{equation}
+The first term is cheap. The second contains the change of the complete flow field with variable $k$, and evaluating it directly takes one linear solution per design variable. To avoid this, the residual equation is differentiated. Since $\R=\mathbf 0$ holds for every design,
+\begin{equation}
+    \pd{\R}{\ub}\td{\ub}{d_k}+\pd{\R}{\X}\td{\X}{d_k}=\mathbf 0
+    \quad\Longrightarrow\quad
+    \td{\ub}{d_k}=-\left(\pd{\R}{\ub}\right)^{-1}\pd{\R}{\X}\td{\X}{d_k}.
+    \label{eq:tangent}
+\end{equation}
+Substitution in \autoref{eq:chain} yields a product of three factors, a row vector, an inverse matrix and a column vector. The order of multiplication is free. Evaluating the first two factors first defines the adjoint vector,
+\begin{equation}
+    \left(\pd{\R}{\ub}\right)\T\lamb=-\left(\pd{J}{\ub}\right)\T,
+    \label{eq:adjoint}
+\end{equation}
+after which every component of the gradient is a simple product:
+\begin{equation}
+    \td{J}{d_k}=\left(\pd{J}{\X}+\lamb\T\pd{\R}{\X}\right)\td{\X}{d_k}.
+    \label{eq:adjoint-gradient}
+\end{equation}
+\autoref{eq:adjoint} does not contain the design variables. One solution of it serves all of them, and the cost of the gradient no longer depends on their number. It does depend on the number of outputs, because each output has its own right-hand side. The present problem has 16 variables and three relevant outputs, which is exactly the situation in which the adjoint pays off.
+
+The adjoint vector also has a physical interpretation. Apart from the sign, its components state how much $J$ would change if a unit source of mass, momentum or energy were added in a cell. Regions with large adjoint values are those where the flow has most influence on the output.
+
+\subsection{Discrete adjoint by algorithmic differentiation}
+\label{sec:discrete-adjoint}
+SU2 does not form \autoref{eq:adjoint} explicitly. It uses the fixed-point mapping $\ub=\mathbf G(\ub,\X)$ of the flow solver, for which the adjoint equation takes the form \cite{albring2016}
+\begin{equation}
+    \bar{\lamb}=\left(\pd{J}{\ub}\right)\T+\left(\pd{\mathbf G}{\ub}\right)\T\bar{\lamb} .
+    \label{eq:adjoint-fixedpoint}
+\end{equation}
+The vector $\bar{\lamb}$ is not identical to $\lamb$. It measures the response of $J$ to a disturbance of the state in every iteration, and it differs from $\lamb$ by the sign and by the matrix of the implicit scheme in \autoref{eq:implicit}. Both lead to the same gradient, which in this form is $\partial J/\partial\X+\bar{\lamb}\T\,\partial\mathbf G/\partial\X$, multiplied by $\dd\X/\dd d_k$. The products with the transposed Jacobian are obtained with algorithmic differentiation: one iteration of the solver is recorded, and the recording is evaluated backwards. All parts of the solver, including the turbulence model, are differentiated in this way, so the eddy viscosity does not have to be treated as constant. \autoref{eq:adjoint-fixedpoint} is itself solved by iteration. Because $\partial\mathbf G/\partial\ub$ and its transpose have the same eigenvalues, the adjoint iteration converges at the same asymptotic rate as the flow solver, and it diverges when the flow iteration is unstable.
+
+\section{Non-unique transonic flow}
+\label{sec:nonunique}
+It is natural to assume that an aerofoil at a given Mach number and incidence has a single steady flow. In the transonic regime this is not guaranteed. Jameson \cite{jameson1991} presented aerofoils for which the Euler equations admit more than one steady solution at the same condition. For turbulent flow, Kuzmin and Ryabinin \cite{kuzmin2012} computed aerofoils whose lift coefficient jumps at slight changes of the angle of attack or the free-stream Mach number. They attribute the jumps to ``the coalescence/rupture of local supersonic regions'': when two supersonic pockets on the same surface merge or split, the shock moves suddenly over a large distance.
+
+One of these aerofoils is characterised by a small curvature of the upper surface in the midchord region \cite{kuzmin2012}. On such a surface the local Mach number varies little along the chord, so that a small disturbance can displace a shock over a long distance. An optimiser that flattens the upper surface in order to weaken the shock moves the design towards exactly this class of shapes. A further consequence concerns the lift curve. If the lift jumps between two branches when $\alpha$ is increased, the branches are connected by states at which $\dd\Cl/\dd\alpha$ is negative. These states cannot be reached by prescribing $\alpha$, but they can be reached by prescribing $\Cl$.
